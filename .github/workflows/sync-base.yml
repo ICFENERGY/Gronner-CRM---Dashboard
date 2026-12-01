@@ -1,5 +1,9 @@
 name: sync-base
 
+# RESERVA. Desde 01/12/2026 quem dispara a atualização no horário é o pg_cron do Supabase
+# (scripts/configurar-agendamento-supabase.mjs; manual, seção 4.1), porque o agendador do GitHub atrasa e às vezes não
+# dispara. Este workflow continua para disparo à mão e como segunda chance; rodar de novo só grava o que mudou.
+#
 # Atualização da base do painel (Dashboard, Vendas e Engenharia) cinco vezes por dia, no horário certo:
 #   06:00, 09:00, 12:00, 15:00 e 19:00 (Brasília, UTC-3, sem horário de verão) = 09, 12, 15, 18 e 22 UTC.
 # O agendador do GitHub atrasa tarefas agendadas (já chegou a mais de 1 hora). Por isso o agendamento dispara UMA HORA
