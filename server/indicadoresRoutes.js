@@ -91,10 +91,11 @@ export function createIndicadoresRouter({
   })
 
   const sales = () => cached(`${prefixo}-sales`, ttlMs, async () => {
-    const [vendas, propostas] = await Promise.all([ler('vendas'), ler('propostas')])
+    // Projetos entram para mostrar em que funil/etapa o card de cada venda está agora (coluna Status do Extrato).
+    const [vendas, propostas, projetos] = await Promise.all([ler('vendas'), ler('propostas'), ler('projetos')])
     return {
       atualizadoEm: vendas?.sync?.finishedAt ?? null,
-      sales: montarSales(vendas?.items ?? [], { propostas: propostas?.items ?? [], enriquecimento }),
+      sales: montarSales(vendas?.items ?? [], { propostas: propostas?.items ?? [], enriquecimento, projetos: projetos?.items ?? [] }),
     }
   })
 

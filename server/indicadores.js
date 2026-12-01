@@ -37,6 +37,7 @@ export const LACUNAS = {
     { campo: 'valorProduto/valorServico', motivo: 'Da venda quando gravado; senão da planilha server/data/sales-enriquecido.json.' },
     { campo: 'cep/logradouro', motivo: 'Descartados de propósito (endereço do cliente; o painel não usa).' },
     { campo: 'uf', motivo: 'Sai como sigla (SP).' },
+    { campo: 'funilAtual/etapaAtual/funis', motivo: 'Posição atual do card da venda (projeto gravado); null/[] quando o card não está no banco.' },
   ],
 }
 
@@ -238,10 +239,29 @@ export function propostaPorProjeto(propostas = []) {
   return mapa
 }
 
-/** Venda gravada no Neon -> item de data_sales.json (sem cep/logradouro). */
-export function saleDaVenda(v, { propostas = new Map(), enriquecimento = {} } = {}) {
+/** Todos os funis em que o card está agora ({ funil, etapa }), na ordem do número do funil, sem repetição. */
+export function funisDoCard(p) {
+  const vistos = new Set()
+  const lista = []
+  for (const f of Array.isArray(p?.fluxos) ? p.fluxos : []) {
+    const funil = texto(f?.funil)
+    const etapa = texto(f?.etapa)
+    if (!funil || !etapa || vistos.has(funil)) continue
+    vistos.add(funil)
+    lista.push({ funil, etapa })
+  }
+  return lista.sort((a, b) => (numero(numeroFunil(a.funil)) ?? 99) - (numero(numeroFunil(b.funil)) ?? 99) || a.funil.localeCompare(b.funil))
+}
+
+/**
+ * Venda gravada no Neon -> item de data_sales.json (sem cep/logradouro), mais a posição ATUAL do card da venda no Groner:
+ * funilAtual/etapaAtual = posição principal do card (a que o Groner mostra; acompanha o último movimento) e
+ * funis = todos os funis em que o card também está. Sem o card gravado, ficam null / [].
+ */
+export function saleDaVenda(v, { propostas = new Map(), enriquecimento = {}, projetos = new Map() } = {}) {
   const idNegocio = numero(v.idNegocio)
   const pp = idNegocio != null ? propostas.get(idNegocio) : null
+  const card = idNegocio != null ? projetos.get(idNegocio) : null
   const enr = enriquecimento?.[String(v.id)] ?? {}
   const { ano, mes } = anoMes(v.dataVenda)
   return {
@@ -269,6 +289,9 @@ export function saleDaVenda(v, { propostas = new Map(), enriquecimento = {} } = 
     dataVenda: dataSemFuso(v.dataVenda),
     ano,
     mes,
+    funilAtual: texto(card?.funil),
+    etapaAtual: texto(card?.etapa),
+    funis: funisDoCard(card),
   }
 }
 
@@ -296,9 +319,11 @@ export function montarEngResumo(projetos, opcoes) {
     .sort((a, b) => ordem.indexOf(a.funil) - ordem.indexOf(b.funil) || ENG_ETAPAS[a.funil].indexOf(a.etapa) - ENG_ETAPAS[b.funil].indexOf(b.etapa))
 }
 
-export function montarSales(vendas, { propostas = [], enriquecimento = {} } = {}) {
+export function montarSales(vendas, { propostas = [], enriquecimento = {}, projetos = [] } = {}) {
   const porProjeto = propostaPorProjeto(propostas)
-  return vendas.map((v) => saleDaVenda(v, { propostas: porProjeto, enriquecimento })).sort((a, b) => (a.codigo ?? 0) - (b.codigo ?? 0))
+  const cards = new Map()
+  for (const p of projetos) { const id = numero(p?.id); if (id != null) cards.set(id, p) }
+  return vendas.map((v) => saleDaVenda(v, { propostas: porProjeto, enriquecimento, projetos: cards })).sort((a, b) => (a.codigo ?? 0) - (b.codigo ?? 0))
 }
 
 // ─── Metas por vendedor ──────────────────────────────────────────────────────

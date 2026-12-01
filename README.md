@@ -2,8 +2,12 @@
 
 Dashboard que consome a [API do Groner CRM](https://ajuda.groner.app/pt-br/article/documentacao-da-api-groner-crm-vz2bq2/) e mostra leads, pipeline de projetos, vendas, validação de cadastro e indicador de tarefas (com alertas de atraso).
 
-**Produção:** https://groner-crm-dashboard.vercel.app
-**Repositório:** https://github.com/felipeholanda2077/groner-crm-dashboard
+**Produção:** https://groner-crm-dashboard-ten.vercel.app
+**Repositório:** https://github.com/ICFENERGY/Gronner-CRM---Dashboard
+
+> **Vai mexer no sistema? Comece pelo [Manual do desenvolvedor](docs/MANUAL-DO-DESENVOLVEDOR.md)**: arquitetura,
+> como os dados são atualizados, banco, rotas, telas, variáveis, deploy, receitas de alteração e diagnóstico.
+> Partes deste README são do início do projeto e estão desatualizadas; o manual prevalece.
 
 ## Páginas
 

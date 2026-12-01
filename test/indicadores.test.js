@@ -16,6 +16,9 @@ const CAMPOS = {
   eng: ['codigo', 'funil', 'etapa', 'nome', 'cliente', 'valor', 'atraso', 'tempoCard', 'cidade', 'uf'],
   sales: ['codigo', 'idNegocio', 'nome', 'vendedor', 'tipoNegocio', 'tipoVenda', 'statusVenda', 'etapaNegocio', 'statusNegocio', 'origemContato', 'cidade', 'uf', 'cep', 'logradouro', 'valorTotal', 'valorEntrada', 'valorFinanciado', 'valorProduto', 'valorPago', 'valorServico', 'dataCadastro', 'dataVenda', 'ano', 'mes'],
 }
+// Campos que o painel ganhou depois dos arquivos de docs/ (vão no fim, sem mudar a ordem original).
+const CAMPOS_NOVOS = { sales: ['funilAtual', 'etapaAtual', 'funis'] }
+const camposAtuais = (nome) => [...CAMPOS[nome], ...(CAMPOS_NOVOS[nome] ?? [])]
 
 const AGORA = Date.parse('2026-11-02T20:00:00-03:00')
 const PRAZOS = { '04|PROPOSTA CRIADA': 0.208, '10|PIETA_CRIACAO DO PROJETO': 5 }
@@ -38,7 +41,7 @@ const venda = (extra = {}) => ({
 test('formato: as listas têm exatamente os campos dos arquivos de docs/', () => {
   assert.deepEqual(Object.keys(cardDoProjeto(projeto(), { agora: AGORA, prazos: PRAZOS })), CAMPOS.cards)
   assert.deepEqual(Object.keys(engResumoDoProjeto(projeto({ funil: '10. HOMOLOGAÇÃO', etapa: 'PIETA_CRIACAO DO PROJETO' }), { agora: AGORA })), CAMPOS.eng)
-  assert.deepEqual(Object.keys(saleDaVenda(venda())), CAMPOS.sales)
+  assert.deepEqual(Object.keys(saleDaVenda(venda())), camposAtuais('sales'))
 })
 
 test('formato: confere com os arquivos de docs/ quando estão presentes (amostra local, não versionada)', (t) => {
@@ -143,6 +146,31 @@ test('venda sem projeto gravado: negócio fica null (lacuna), valores da planilh
   assert.equal(s.tipoNegocio, null)
   assert.equal(s.valorProduto, 100)
   assert.deepEqual(montarSales([venda({ id: 9 }), venda({ id: 2 })]).map((x) => x.codigo), [2, 9])
+})
+
+test('venda: Status = posição atual do card no Groner e todos os funis em que ele está', () => {
+  const card = projeto({
+    id: 22289, funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO',
+    fluxos: [
+      { funil: '12. POS VENDA CLIENTE', etapa: 'ATENDIMENTO POS VENDA' },
+      { funil: '06. CONTRATO', etapa: 'VENDA REALIZADA' },
+      { funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO' },
+      { funil: '06. CONTRATO', etapa: 'repetido' },
+      { funil: '', etapa: 'sem funil' },
+    ],
+  })
+  const [s] = montarSales([venda({ idNegocio: 22289 })], { projetos: [card] })
+  assert.equal(s.funilAtual, '11. INSTALAÇÃO')
+  assert.equal(s.etapaAtual, 'AGENDAR INSTALAÇÃO')
+  assert.deepEqual(s.funis, [
+    { funil: '06. CONTRATO', etapa: 'VENDA REALIZADA' },
+    { funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO' },
+    { funil: '12. POS VENDA CLIENTE', etapa: 'ATENDIMENTO POS VENDA' },
+  ])
+  // Card não gravado: sem status
+  const [x] = montarSales([venda({ idNegocio: 1 })], { projetos: [card] })
+  assert.equal(x.funilAtual, null)
+  assert.deepEqual(x.funis, [])
 })
 
 test('mapVenda guarda o projeto e os valores da venda para o painel (sem campo novo, null)', () => {
