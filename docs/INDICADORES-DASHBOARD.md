@@ -163,7 +163,7 @@ Fonte: Groner CRM. Escopo escrito: o resumo de vendas e propostas está na Visã
 | Valor vendido por vendedor (R$) | Barras horizontais; Y = vendedor (só quem vendeu); X = R$ | Soma de `valorTotal` por vendedor no período | Sim, na ponta |
 | Ticket médio por mês (R$) · 12 meses | Barras verticais, 12 meses, período escolhido em verde | `valor do mês ÷ nº de vendas do mês`; mês sem venda mostra 0 | Sim, em cima de cada barra |
 
-**Detalhe (atualizado em 01/12/2026, aba Vendas em `public/indicadores/index.html`, visão `sales`):** filtros Ano, Mês, **Status** (funil em que o card da venda está hoje), Vendedor e **Cliente** (busca por parte do nome, sem diferenciar acento). Todos valem para a página inteira.
+**Detalhe (atualizado em 01/12/2026, aba Vendas em `public/indicadores/index.html`, visão `sales`):** filtros Ano, Mês, **Status** (todos os funis em que há card de venda, com a quantidade; um card fica em vários funis ao mesmo tempo, e escolher um funil mostra as vendas com card nele e a etapa naquele funil), Vendedor e **Cliente** (busca por parte do nome, sem diferenciar acento). Todos valem para a página inteira.
 "Extrato geral": uma linha por venda (Data, Cliente com nº da venda e do card, Vendedor, **Status** = funil › etapa atual do card no Groner, Tipo, Cidade/UF, Valor), agrupada por vendedor (opcional), ordenável pelo título das colunas, com total no rodapé. "+N funis" lista os outros funis em que o card também está; clicar no status filtra por aquele funil.
 O Status vem de `funilAtual`/`etapaAtual`/`funis` em `/api/indicadores/sales` (`saleDaVenda` em `server/indicadores.js`, a partir do projeto gravado). **Atenção de privacidade:** o extrato mostra o nome do cliente (seção 5).
 
