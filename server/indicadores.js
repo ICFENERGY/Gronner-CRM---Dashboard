@@ -37,7 +37,7 @@ export const LACUNAS = {
     { campo: 'valorProduto/valorServico', motivo: 'Da venda quando gravado; senão da planilha server/data/sales-enriquecido.json.' },
     { campo: 'cep/logradouro', motivo: 'Descartados de propósito (endereço do cliente; o painel não usa).' },
     { campo: 'uf', motivo: 'Sai como sigla (SP).' },
-    { campo: 'funilAtual/etapaAtual/funis', motivo: 'Posição atual do card da venda (projeto gravado); null/[] quando o card não está no banco.' },
+    { campo: 'funilAtual/etapaAtual/funis', motivo: 'Último funil do card da venda (entrada mais recente) e todos os funis em que ele está; null/[] quando o card não está no banco.' },
   ],
 }
 
@@ -239,7 +239,10 @@ export function propostaPorProjeto(propostas = []) {
   return mapa
 }
 
-/** Todos os funis em que o card está agora ({ funil, etapa }), na ordem do número do funil, sem repetição. */
+/**
+ * Todos os funis em que o card está agora ({ funil, etapa, entradaEm }), na ordem do número do funil, sem repetição.
+ * entradaEm = quando o card entrou na etapa daquele funil (dataSemFuso; null se o Groner não informou).
+ */
 export function funisDoCard(p) {
   const vistos = new Set()
   const lista = []
@@ -248,14 +251,32 @@ export function funisDoCard(p) {
     const etapa = texto(f?.etapa)
     if (!funil || !etapa || vistos.has(funil)) continue
     vistos.add(funil)
-    lista.push({ funil, etapa })
+    lista.push({ funil, etapa, entradaEm: dataSemFuso(f?.entradaEm) })
   }
   return lista.sort((a, b) => (numero(numeroFunil(a.funil)) ?? 99) - (numero(numeroFunil(b.funil)) ?? 99) || a.funil.localeCompare(b.funil))
 }
 
 /**
+ * ÚLTIMO funil do card: o de entrada mais recente (o último movimento, como o Groner registra; atualizações em massa
+ * feitas no Groner contam como movimento). Sem data em nenhum funil, vale a posição principal do card.
+ */
+export function ultimoFunilDoCard(p) {
+  let ultimo = null
+  let maior = -Infinity
+  for (const f of Array.isArray(p?.fluxos) ? p.fluxos : []) {
+    const funil = texto(f?.funil)
+    const etapa = texto(f?.etapa)
+    const t = Date.parse(f?.entradaEm ?? '')
+    if (funil && etapa && Number.isFinite(t) && t > maior) { maior = t; ultimo = { funil, etapa } }
+  }
+  if (ultimo) return ultimo
+  const funil = texto(p?.funil)
+  return funil ? { funil, etapa: texto(p?.etapa) } : null
+}
+
+/**
  * Venda gravada no Neon -> item de data_sales.json (sem cep/logradouro), mais a posição ATUAL do card da venda no Groner:
- * funilAtual/etapaAtual = posição principal do card (a que o Groner mostra; acompanha o último movimento) e
+ * funilAtual/etapaAtual = ÚLTIMO funil do card (entrada mais recente; ver ultimoFunilDoCard) e
  * funis = todos os funis em que o card também está. Sem o card gravado, ficam null / [].
  */
 export function saleDaVenda(v, { propostas = new Map(), enriquecimento = {}, projetos = new Map() } = {}) {
@@ -289,8 +310,8 @@ export function saleDaVenda(v, { propostas = new Map(), enriquecimento = {}, pro
     dataVenda: dataSemFuso(v.dataVenda),
     ano,
     mes,
-    funilAtual: texto(card?.funil),
-    etapaAtual: texto(card?.etapa),
+    funilAtual: ultimoFunilDoCard(card)?.funil ?? null,
+    etapaAtual: ultimoFunilDoCard(card)?.etapa ?? null,
     funis: funisDoCard(card),
   }
 }
