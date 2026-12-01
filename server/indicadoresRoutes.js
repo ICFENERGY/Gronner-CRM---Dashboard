@@ -3,7 +3,7 @@
  *   GET /api/indicadores/cards       formato de docs/data_cards.json
  *   GET /api/indicadores/eng-resumo  formato de docs/data_eng_resumo.json
  *   GET /api/indicadores/sales       formato de docs/data_sales.json
- *   GET /api/indicadores/funil-vendas  cards em negociação no funil 04 (Funil de Vendas da aba Vendas)
+ *   GET /api/indicadores/funil-vendas  cards do funil 04: em negociação e ganhos (com/sem venda) — aba Vendas
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
  *   GET /api/indicadores/status      totais, data da última carga e lacunas de cada lista
@@ -101,10 +101,10 @@ export function createIndicadoresRouter({
   })
 
   const funilVendas = () => cached(`${prefixo}-funil-vendas`, ttlMs, async () => {
-    const [projetos, propostas] = await Promise.all([ler('projetos'), ler('propostas')])
+    const [projetos, propostas, vendas] = await Promise.all([ler('projetos'), ler('propostas'), ler('vendas')])
     const t = agora()
     const items = (projetos?.items ?? []).map((p) => normalizarProjetoLido(p, dealsEnriquecido, t))
-    return montarFunilVendas(items, { propostas: propostas?.items ?? [] })
+    return montarFunilVendas(items, { propostas: propostas?.items ?? [], vendas: vendas?.items ?? [] })
   })
 
   const pieta = () => cached(`${prefixo}-pieta`, ttlMs, async () => {

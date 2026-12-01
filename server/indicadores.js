@@ -13,6 +13,7 @@
  * resumo da engenharia também não (o painel não usa).
  */
 import { normalizarDataGroner } from './mappers.js'
+import { gronerFunis } from '../shared/gronerFunis.js'
 
 const DIA_MS = 86400000
 
@@ -349,23 +350,44 @@ export function montarSales(vendas, { propostas = [], enriquecimento = {}, proje
 
 // ─── Funil de Vendas (cards em negociação no funil 04) ─────────────────────────
 
-/** Etapas do funil 04 em que o negócio já foi ganho: o card vira venda e sai do Funil de Vendas. */
-export const ETAPAS_GANHAS_FUNIL_VENDAS = ['EMISSÃO CONTRATO + PROCURAÇÃO', 'OPORTUNIDADE GANHA']
+/** Etapas do funil 04 em que o negócio já foi ganho: o card vira venda e sai da negociação. */
+export const ETAPAS_GANHAS_FUNIL_VENDAS = ['PROJETO FECHADO', 'EMISSÃO CONTRATO + PROCURAÇÃO', 'OPORTUNIDADE GANHA']
+/** Etapas do funil 04 de negócio perdido: ficam fora do painel de vendas. */
+export const ETAPAS_PERDIDAS_FUNIL_VENDAS = ['PERDIDO']
 const GANHAS_COMPACTAS = ETAPAS_GANHAS_FUNIL_VENDAS.map(compacto)
+const PERDIDAS_COMPACTAS = ETAPAS_PERDIDAS_FUNIL_VENDAS.map(compacto)
 
 export function etapaGanhaFunilVendas(etapa) {
   const alvo = compacto(etapa)
   return GANHAS_COMPACTAS.some((g) => alvo.startsWith(g))
 }
 
+/** Ordem das etapas do funil 04 no Groner (shared/gronerFunis.js); etapa fora da lista vai para o fim. */
+const ORDEM_FUNIL_04 = (Object.entries(gronerFunis.funilEtapas ?? {}).find(([f]) => numeroFunil(f) === '04')?.[1] ?? []).map(compacto)
+// Etapas em uso que não estão no catálogo: ficam junto da etapa equivalente (posição fracionária).
+const ORDEM_EXTRA_04 = { DADOSBASICOS: ['NOVAOPORTUNIDADE', 0.5], PROPOSTAAPRES: ['APRESENTACAOPROPOSTA', 0.5] }
+export function ordemEtapaFunilVendas(etapa) {
+  const alvo = compacto(etapa)
+  const i = ORDEM_FUNIL_04.findIndex((e) => e && (alvo === e || alvo.startsWith(e) || e.startsWith(alvo)))
+  if (i >= 0) return i
+  const extra = Object.entries(ORDEM_EXTRA_04).find(([k]) => alvo.startsWith(k))?.[1]
+  const base = extra ? ORDEM_FUNIL_04.indexOf(extra[0]) : -1
+  return base >= 0 ? base + extra[1] : 90
+}
+
 /**
- * Funil de Vendas da aba Vendas (como a página "Funil de Vendas" do Power BI feita com o Deals): um item por card que
- * está no funil 04 numa etapa de negociação (fora as de negócio ganho). Valor do card = proposta aceita; sem proposta
+ * Funil de Vendas da aba Vendas (no lugar da página "Funil de Vendas" do Power BI feita com o Deals): um item por card
+ * que está no funil 04, fora as etapas de negócio perdido.
+ *   fase 'negociacao' = ainda não fechou; fase 'ganho' = etapa de negócio ganho (temVenda diz se a venda já foi
+ *   cadastrada no Groner: os ganhos sem venda são o passo do meio entre a negociação e as vendas fechadas).
+ *   ordemEtapa = posição da etapa no funil 04 (para desenhar o funil na ordem em que o negócio anda).
+ * Valor do card = proposta aceita; sem proposta
  * aceita, o valor de proposta gravado no card (valorPrePropostaAceita); sem nenhum dos dois, a última proposta.
  * `aprovada` = tem proposta marcada como aceita no Groner. Atenção: valorPrePropostaAceita vem preenchido mesmo sem
  * proposta aceita (conferido em 01/12/2026), então ele NÃO indica aprovação. Só leitura do que já está no banco.
  */
-export function montarFunilVendas(projetos, { propostas = [] } = {}) {
+export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}) {
+  const vendidos = new Set(vendas.map((v) => numero(v?.idNegocio)).filter((x) => x != null))
   const porProjeto = new Map()
   for (const pp of propostas) {
     const id = numero(pp?.projetoId)
@@ -377,7 +399,8 @@ export function montarFunilVendas(projetos, { propostas = [] } = {}) {
   for (const p of projetos) {
     const fluxo = (Array.isArray(p?.fluxos) ? p.fluxos : []).find((f) => numeroFunil(f?.funil) === '04')
       ?? (numeroFunil(p?.funil) === '04' ? { funil: p.funil, etapa: p.etapa } : null)
-    if (!fluxo || !texto(fluxo.etapa) || etapaGanhaFunilVendas(fluxo.etapa)) continue
+    if (!fluxo || !texto(fluxo.etapa)) continue
+    if (PERDIDAS_COMPACTAS.some((x) => compacto(fluxo.etapa).startsWith(x))) continue
     const id = numero(p.id)
     const lista = porProjeto.get(id) ?? []
     const aceita = lista.find((x) => x?.aceita)
@@ -388,9 +411,12 @@ export function montarFunilVendas(projetos, { propostas = [] } = {}) {
     const { ano, mes } = anoMes(p.dataInclusao)
     itens.push({
       codigo: id,
+      fase: etapaGanhaFunilVendas(fluxo.etapa) ? 'ganho' : 'negociacao',
+      temVenda: vendidos.has(id),
       nome: texto(p.nome),
       vendedor: texto(p.vendedorResponsavel),
       etapa: texto(fluxo.etapa),
+      ordemEtapa: ordemEtapaFunilVendas(fluxo.etapa),
       entradaEtapa: dataSemFuso(fluxo.entradaEm),
       dataAbertura: dataSemFuso(p.dataInclusao),
       ano,
