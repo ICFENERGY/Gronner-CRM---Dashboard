@@ -347,6 +347,69 @@ export function montarSales(vendas, { propostas = [], enriquecimento = {}, proje
   return vendas.map((v) => saleDaVenda(v, { propostas: porProjeto, enriquecimento, projetos: cards })).sort((a, b) => (a.codigo ?? 0) - (b.codigo ?? 0))
 }
 
+// ─── Funil de Vendas (cards em negociação no funil 04) ─────────────────────────
+
+/** Etapas do funil 04 em que o negócio já foi ganho: o card vira venda e sai do Funil de Vendas. */
+export const ETAPAS_GANHAS_FUNIL_VENDAS = ['EMISSÃO CONTRATO + PROCURAÇÃO', 'OPORTUNIDADE GANHA']
+const GANHAS_COMPACTAS = ETAPAS_GANHAS_FUNIL_VENDAS.map(compacto)
+
+export function etapaGanhaFunilVendas(etapa) {
+  const alvo = compacto(etapa)
+  return GANHAS_COMPACTAS.some((g) => alvo.startsWith(g))
+}
+
+/**
+ * Funil de Vendas da aba Vendas (como a página "Funil de Vendas" do Power BI feita com o Deals): um item por card que
+ * está no funil 04 numa etapa de negociação (fora as de negócio ganho). Valor do card = proposta aceita; sem proposta
+ * aceita, o valor de proposta gravado no card (valorPrePropostaAceita); sem nenhum dos dois, a última proposta.
+ * `aprovada` = tem proposta marcada como aceita no Groner. Atenção: valorPrePropostaAceita vem preenchido mesmo sem
+ * proposta aceita (conferido em 01/12/2026), então ele NÃO indica aprovação. Só leitura do que já está no banco.
+ */
+export function montarFunilVendas(projetos, { propostas = [] } = {}) {
+  const porProjeto = new Map()
+  for (const pp of propostas) {
+    const id = numero(pp?.projetoId)
+    if (id == null) continue
+    if (!porProjeto.has(id)) porProjeto.set(id, [])
+    porProjeto.get(id).push(pp)
+  }
+  const itens = []
+  for (const p of projetos) {
+    const fluxo = (Array.isArray(p?.fluxos) ? p.fluxos : []).find((f) => numeroFunil(f?.funil) === '04')
+      ?? (numeroFunil(p?.funil) === '04' ? { funil: p.funil, etapa: p.etapa } : null)
+    if (!fluxo || !texto(fluxo.etapa) || etapaGanhaFunilVendas(fluxo.etapa)) continue
+    const id = numero(p.id)
+    const lista = porProjeto.get(id) ?? []
+    const aceita = lista.find((x) => x?.aceita)
+    const ultima = lista.slice().sort((a, b) => String(b?.dataInclusao ?? '').localeCompare(String(a?.dataInclusao ?? '')))[0]
+    const valorAceitoCard = numero(p.valorPrePropostaAceita)
+    const valorProposta = numero(aceita?.preco) ?? (valorAceitoCard > 0 ? valorAceitoCard : null) ?? numero(ultima?.preco) ?? 0
+    const escolhida = aceita ?? ultima
+    const { ano, mes } = anoMes(p.dataInclusao)
+    itens.push({
+      codigo: id,
+      nome: texto(p.nome),
+      vendedor: texto(p.vendedorResponsavel),
+      etapa: texto(fluxo.etapa),
+      entradaEtapa: dataSemFuso(fluxo.entradaEm),
+      dataAbertura: dataSemFuso(p.dataInclusao),
+      ano,
+      mes,
+      previsaoFechamento: dataSemFuso(p.previsaoFechamento)?.slice(0, 10) ?? null,
+      tipoProjeto: texto(p.tipo),
+      tipoNegocio: texto(escolhida?.projetoTipo),
+      origem: texto(p.origemLead),
+      cidade: texto(p.cidade),
+      uf: texto(p.estado),
+      valorProposta,
+      aprovada: Boolean(aceita),
+      kwp: numero(escolhida?.kwP),
+      qtdPropostas: lista.length || numero(p.qtdPrePropostas) || 0,
+    })
+  }
+  return itens.sort((a, b) => (b.valorProposta - a.valorProposta) || ((a.codigo ?? 0) - (b.codigo ?? 0)))
+}
+
 // ─── Metas por vendedor ──────────────────────────────────────────────────────
 
 /** Mesmo slug do index.html (slugifyVendedor). */

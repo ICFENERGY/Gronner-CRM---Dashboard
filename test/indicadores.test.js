@@ -5,7 +5,7 @@ import http from 'node:http'
 import express from 'express'
 import {
   anoMes, cardDoProjeto, chaveEtapa, dataSemFuso, engResumoDoProjeto, etapaEngenharia, formatarTempoCard,
-  montarCards, montarEngResumo, montarSales, numeroFunil, propostaPorProjeto, saleDaVenda, slugVendedor, validarMeta,
+  montarCards, montarEngResumo, montarFunilVendas, montarSales, numeroFunil, propostaPorProjeto, saleDaVenda, slugVendedor, validarMeta,
 } from '../server/indicadores.js'
 import { createIndicadoresRouter } from '../server/indicadoresRoutes.js'
 import { mapVenda } from '../server/mappers.js'
@@ -175,6 +175,37 @@ test('venda: Status = ÚLTIMO funil do card (entrada mais recente) e todos os fu
   const [x] = montarSales([venda({ idNegocio: 1 })], { projetos: [card] })
   assert.equal(x.funilAtual, null)
   assert.deepEqual(x.funis, [])
+})
+
+test('funil de vendas: cards do funil 04 em negociação, valor pela proposta aceita e etapas ganhas fora', () => {
+  const p = (id, etapa, extra = {}) => projeto({ id, funil: '04. FUNIL DE VENDAS SOLAR 🏆', etapa, fluxos: [{ funil: '04. FUNIL DE VENDAS SOLAR 🏆', etapa, entradaEm: '2026-11-20T10:00:00-03:00' }], vendedorResponsavel: 'Vendedora Teste', tipo: 'Residencial', previsaoFechamento: '2026-12-15T00:00:00-03:00', valorPrePropostaAceita: null, ...extra })
+  const projetos = [
+    p(1, '** NEGOCIAÇÃO'),
+    p(2, 'FOLLOWUP'),
+    p(3, 'EMISSÃO CONTRATO + PROCURAÇÃO->'),
+    p(4, 'OPORTUNIDADE GANHA'),
+    p(5, 'PROPOSTA CRIADA', { valorPrePropostaAceita: 30000 }),
+    projeto({ id: 6, funil: '06. CONTRATO', etapa: 'VENDA REALIZADA', fluxos: [{ funil: '06. CONTRATO', etapa: 'VENDA REALIZADA' }] }),
+  ]
+  const propostas = [
+    { projetoId: 1, aceita: false, preco: 10000, dataInclusao: '2026-10-01', projetoTipo: '**B2C_Residencial', kwP: 5 },
+    { projetoId: 1, aceita: true, preco: 12000, dataInclusao: '2026-09-01', projetoTipo: '**B2C_Residencial', kwP: 6 },
+    { projetoId: 2, aceita: false, preco: 8000, dataInclusao: '2026-10-01', projetoTipo: 'B2B_Igreja', kwP: 4 },
+    { projetoId: 2, aceita: false, preco: 9000, dataInclusao: '2026-11-01', projetoTipo: 'B2B_Igreja', kwP: 4.5 },
+  ]
+  const f = montarFunilVendas(projetos, { propostas })
+  assert.deepEqual(f.map((x) => x.codigo), [5, 1, 2]) // maior valor primeiro; 3, 4 (ganhas) e 6 (outro funil) fora
+  const [c5, c1, c2] = f
+  assert.equal(c1.valorProposta, 12000)
+  assert.equal(c1.aprovada, true)
+  assert.equal(c1.kwp, 6)
+  assert.equal(c1.etapa, '** NEGOCIAÇÃO')
+  assert.equal(c1.previsaoFechamento, '2026-12-15')
+  assert.equal(c2.valorProposta, 9000) // sem aceita: a última proposta
+  assert.equal(c2.aprovada, false)
+  assert.equal(c2.tipoNegocio, 'B2B_Igreja')
+  assert.equal(c5.valorProposta, 30000) // sem proposta: valor gravado no card
+  assert.equal(c5.aprovada, false) // valor no card não quer dizer proposta aceita
 })
 
 test('mapVenda guarda o projeto e os valores da venda para o painel (sem campo novo, null)', () => {

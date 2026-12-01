@@ -3,6 +3,7 @@
  *   GET /api/indicadores/cards       formato de docs/data_cards.json
  *   GET /api/indicadores/eng-resumo  formato de docs/data_eng_resumo.json
  *   GET /api/indicadores/sales       formato de docs/data_sales.json
+ *   GET /api/indicadores/funil-vendas  cards em negociação no funil 04 (Funil de Vendas da aba Vendas)
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
  *   GET /api/indicadores/status      totais, data da última carga e lacunas de cada lista
@@ -29,7 +30,7 @@ import { dealsEnriquecido, salesEnriquecido } from './enrichment.js'
 import { normalizarProjetoLido } from './mappers.js'
 import { getPgSql, jsonb, TABELA_SQL } from './pgSql.js'
 import { loadSyncedEntity } from './syncStore.js'
-import { ID_META, LACUNAS, montarCards, montarEngResumo, montarSales, validarMeta } from './indicadores.js'
+import { ID_META, LACUNAS, montarCards, montarEngResumo, montarFunilVendas, montarSales, validarMeta } from './indicadores.js'
 import { lerPietaParaSla, montarChamadosSla, resumoDaCobertura } from './pietaSla.js'
 import { buscarPorCodigo, chaveAcao, diaBrasilia, ENTIDADE_ACOES, calendarioColaboradores, juntarAcoes, metricasColaboradores, montarAcordos, previsaoColaboradores, montarGestao, registroAcordo, resumoGestao, validarAcao } from './engenhariaGestao.js'
 import { registrarNoGroner } from './gronerAcoes.js'
@@ -99,6 +100,13 @@ export function createIndicadoresRouter({
     }
   })
 
+  const funilVendas = () => cached(`${prefixo}-funil-vendas`, ttlMs, async () => {
+    const [projetos, propostas] = await Promise.all([ler('projetos'), ler('propostas')])
+    const t = agora()
+    const items = (projetos?.items ?? []).map((p) => normalizarProjetoLido(p, dealsEnriquecido, t))
+    return montarFunilVendas(items, { propostas: propostas?.items ?? [] })
+  })
+
   const pieta = () => cached(`${prefixo}-pieta`, ttlMs, async () => {
     const lerNeon = async () => {
       const cliente = pg()
@@ -125,6 +133,10 @@ export function createIndicadoresRouter({
 
   router.get('/sales', async (_req, res) => {
     try { enviar(res, (await sales()).sales) } catch (err) { responderErro(res, err) }
+  })
+
+  router.get('/funil-vendas', async (_req, res) => {
+    try { enviar(res, await funilVendas()) } catch (err) { responderErro(res, err) }
   })
 
   router.get('/pieta', async (_req, res) => {
