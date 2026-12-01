@@ -831,7 +831,7 @@ body {
             <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
           </select>
         </label>
-        <label class="eng-field" title="Funis em que há card de venda no Groner (entre parênteses, quantas vendas)">
+        <label class="eng-field" title="Último funil em que o card da venda se moveu no Groner (entre parênteses, quantas vendas)">
           <span>Status</span>
           <select id="es-f-funil"><option value="">Todos</option></select>
         </label>
@@ -984,8 +984,8 @@ body {
         <span class="eng-panel-note" id="eng-sales-extrato-note"></span>
         <label class="es-agrupar"><input type="checkbox" id="es-agrupar" checked> Agrupar por vendedor</label>
       </div>
-      <p class="es-extrato-ajuda">Uma linha por venda, já com os filtros acima. <b>Status</b> é onde o card da venda está hoje no Groner (funil e etapa). Um card fica em vários funis ao mesmo tempo:
-        sem filtro aparece a posição principal; escolhendo um funil no filtro Status, aparecem as vendas que têm card nele, com a etapa naquele funil.
+      <p class="es-extrato-ajuda">Uma linha por venda, já com os filtros acima. <b>Status</b> é o último funil em que o card da venda se moveu no Groner (funil e etapa). O card fica em vários funis ao mesmo tempo,
+        mas cada venda conta só no último; "+N funis" mostra os outros, com a data de entrada.
         Clique no título de uma coluna para ordenar, no status para ver só as vendas daquele funil e no nome do vendedor para abrir ou fechar o grupo.</p>
       <div class="eng-exec-table-wrap es-extrato-wrap">
         <table class="eng-exec-table es-extrato" id="eng-sales-extrato-table">
@@ -2272,9 +2272,9 @@ body {
 
     const funilSel = document.getElementById('es-f-funil');
     const prevFunil = funilSel.value;
-    // Todos os funis em que há card de venda (um card fica em vários funis ao mesmo tempo), com quantas vendas há em cada um.
+    // Cada venda conta em UM funil: o último em que o card se moveu (funilAtual). As quantidades somam o total de vendas.
     const porFunil = new Map();
-    salesRows.forEach(r => funisDaVenda(r).forEach(x => porFunil.set(x.funil, (porFunil.get(x.funil) || 0) + 1)));
+    salesRows.forEach(r => { if (r.funilAtual) porFunil.set(r.funilAtual, (porFunil.get(r.funilAtual) || 0) + 1); });
     const funis = Array.from(porFunil.keys()).sort(ordemFunil);
     const semCard = salesRows.some(r => !r.funilAtual);
     funilSel.innerHTML = '<option value="">Todos</option>' + funis.map(f => `<option value="${escAttr(f)}">${escHtml(f)} (${porFunil.get(f)})</option>`).join('')
@@ -2288,13 +2288,8 @@ body {
     if (Array.isArray(r.funis) && r.funis.length) return r.funis;
     return r.funilAtual ? [{ funil: r.funilAtual, etapa: r.etapaAtual }] : [];
   }
-  // Posição mostrada na coluna Status: a do funil escolhido no filtro; sem filtro, a posição principal do card.
+  // Posição mostrada na coluna Status: o último funil em que o card se moveu (vem do servidor).
   function posicaoExibida(r) {
-    const f = document.getElementById('es-f-funil').value;
-    if (f && f !== ES_SEM_FUNIL) {
-      const x = funisDaVenda(r).find(y => y.funil === f);
-      if (x) return x;
-    }
     return r.funilAtual ? { funil: r.funilAtual, etapa: r.etapaAtual } : null;
   }
   const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -2332,7 +2327,7 @@ body {
       if (f.vendedor && r.vendedor !== f.vendedor) return false;
       // Cliente: parte do nome, sem diferenciar acento nem maiúscula ("joao" acha "João da Silva").
       if (f.cliente && !semAcento(r.nome).includes(semAcento(f.cliente))) return false;
-      if (f.funil === ES_SEM_FUNIL ? !!r.funilAtual : (f.funil && !funisDaVenda(r).some(x => x.funil === f.funil))) return false;
+      if (f.funil === ES_SEM_FUNIL ? !!r.funilAtual : (f.funil && r.funilAtual !== f.funil)) return false;
       return true;
     });
   }
@@ -2457,7 +2452,9 @@ body {
     const pos = posicaoExibida(r);
     if (!pos) return '<span class="es-sem">Sem card no Groner</span>';
     const outros = funisDaVenda(r).filter(f => f.funil !== pos.funil);
-    const lista = funisDaVenda(r).map(f => f.funil + ' › ' + f.etapa + (f.funil === r.funilAtual ? ' (principal)' : ''));
+    // Dica: todos os funis do card com a data de entrada, do mais recente para o mais antigo.
+    const lista = funisDaVenda(r).slice().sort((a, b) => String(b.entradaEm || '').localeCompare(String(a.entradaEm || '')))
+      .map(f => f.funil + ' › ' + f.etapa + (f.entradaEm ? ' · desde ' + fmtDate(new Date(f.entradaEm).getTime()) : '') + (f.funil === pos.funil ? ' (último)' : ''));
     const mais = outros.length
       ? `<span class="es-mais" tabindex="0" aria-label="${escAttr('Também está em: ' + outros.map(f => f.funil + ' › ' + f.etapa).join('; '))}"
            data-tip="${escAttr('<strong>Funis em que o card está</strong><br>' + lista.map(escHtml).join('<br>'))}">+${outros.length} funi${outros.length === 1 ? 'l' : 's'}</span>`

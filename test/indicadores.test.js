@@ -148,25 +148,29 @@ test('venda sem projeto gravado: negócio fica null (lacuna), valores da planilh
   assert.deepEqual(montarSales([venda({ id: 9 }), venda({ id: 2 })]).map((x) => x.codigo), [2, 9])
 })
 
-test('venda: Status = posição atual do card no Groner e todos os funis em que ele está', () => {
+test('venda: Status = ÚLTIMO funil do card (entrada mais recente) e todos os funis em que ele está', () => {
   const card = projeto({
-    id: 22289, funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO',
+    id: 22289, funil: '06. CONTRATO', etapa: 'VENDA REALIZADA',
     fluxos: [
-      { funil: '12. POS VENDA CLIENTE', etapa: 'ATENDIMENTO POS VENDA' },
-      { funil: '06. CONTRATO', etapa: 'VENDA REALIZADA' },
-      { funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO' },
+      { funil: '12. POS VENDA CLIENTE', etapa: 'ATENDIMENTO POS VENDA', entradaEm: '2026-03-01T10:00:00-03:00' },
+      { funil: '06. CONTRATO', etapa: 'VENDA REALIZADA', entradaEm: '2026-01-10T10:00:00-03:00' },
+      { funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO', entradaEm: '2026-11-13T09:30:00-03:00' },
       { funil: '06. CONTRATO', etapa: 'repetido' },
       { funil: '', etapa: 'sem funil' },
     ],
   })
   const [s] = montarSales([venda({ idNegocio: 22289 })], { projetos: [card] })
+  // O último movimento manda, mesmo com a posição principal em outro funil
   assert.equal(s.funilAtual, '11. INSTALAÇÃO')
   assert.equal(s.etapaAtual, 'AGENDAR INSTALAÇÃO')
   assert.deepEqual(s.funis, [
-    { funil: '06. CONTRATO', etapa: 'VENDA REALIZADA' },
-    { funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO' },
-    { funil: '12. POS VENDA CLIENTE', etapa: 'ATENDIMENTO POS VENDA' },
+    { funil: '06. CONTRATO', etapa: 'VENDA REALIZADA', entradaEm: '2026-01-10T10:00:00' },
+    { funil: '11. INSTALAÇÃO', etapa: 'AGENDAR INSTALAÇÃO', entradaEm: '2026-11-13T09:30:00' },
+    { funil: '12. POS VENDA CLIENTE', etapa: 'ATENDIMENTO POS VENDA', entradaEm: '2026-03-01T10:00:00' },
   ])
+  // Sem data em nenhum funil: posição principal do card
+  const [p] = montarSales([venda({ idNegocio: 22289 })], { projetos: [{ ...card, fluxos: [{ funil: '09. COMPRAS', etapa: 'X' }] }] })
+  assert.equal(p.funilAtual, '06. CONTRATO')
   // Card não gravado: sem status
   const [x] = montarSales([venda({ idNegocio: 1 })], { projetos: [card] })
   assert.equal(x.funilAtual, null)
