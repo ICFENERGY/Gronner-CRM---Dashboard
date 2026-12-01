@@ -8,6 +8,7 @@ import {
   montarCards, montarEngResumo, montarFunilVendas, montarSales, numeroFunil, propostaPorProjeto, saleDaVenda, slugVendedor, validarMeta,
 } from '../server/indicadores.js'
 import { createIndicadoresRouter } from '../server/indicadoresRoutes.js'
+import * as indicadores from '../server/indicadores.js'
 import { mapVenda } from '../server/mappers.js'
 
 // Formato exato dos arquivos que o painel usava (docs/data_*.json), na mesma ordem de campos.
@@ -177,7 +178,7 @@ test('venda: Status = ÚLTIMO funil do card (entrada mais recente) e todos os fu
   assert.deepEqual(x.funis, [])
 })
 
-test('funil de vendas: cards do funil 04 em negociação, valor pela proposta aceita e etapas ganhas fora', () => {
+test('funil de vendas: fase de cada card do funil 04, venda cadastrada, ordem da etapa e valor pela proposta', () => {
   const p = (id, etapa, extra = {}) => projeto({ id, funil: '04. FUNIL DE VENDAS SOLAR 🏆', etapa, fluxos: [{ funil: '04. FUNIL DE VENDAS SOLAR 🏆', etapa, entradaEm: '2026-11-20T10:00:00-03:00' }], vendedorResponsavel: 'Vendedora Teste', tipo: 'Residencial', previsaoFechamento: '2026-12-15T00:00:00-03:00', valorPrePropostaAceita: null, ...extra })
   const projetos = [
     p(1, '** NEGOCIAÇÃO'),
@@ -193,8 +194,25 @@ test('funil de vendas: cards do funil 04 em negociação, valor pela proposta ac
     { projetoId: 2, aceita: false, preco: 8000, dataInclusao: '2026-10-01', projetoTipo: 'B2B_Igreja', kwP: 4 },
     { projetoId: 2, aceita: false, preco: 9000, dataInclusao: '2026-11-01', projetoTipo: 'B2B_Igreja', kwP: 4.5 },
   ]
-  const f = montarFunilVendas(projetos, { propostas })
-  assert.deepEqual(f.map((x) => x.codigo), [5, 1, 2]) // maior valor primeiro; 3, 4 (ganhas) e 6 (outro funil) fora
+  projetos.push(p(7, 'PERDIDO'))
+  const todos = montarFunilVendas(projetos, { propostas, vendas: [{ idNegocio: 3 }] })
+  // Perdido (7) e o card de outro funil (6) ficam fora
+  assert.deepEqual(todos.map((x) => x.codigo).sort(), [1, 2, 3, 4, 5])
+  const fase = Object.fromEntries(todos.map((x) => [x.codigo, x.fase]))
+  assert.deepEqual(fase, { 1: 'negociacao', 2: 'negociacao', 3: 'ganho', 4: 'ganho', 5: 'negociacao' })
+  assert.equal(todos.find((x) => x.codigo === 3).temVenda, true)
+  assert.equal(todos.find((x) => x.codigo === 4).temVenda, false) // ganho sem venda cadastrada
+  // Ordem das etapas no funil 04: Proposta Criada vem antes de Negociação, que vem antes de Follow-up
+  const ordem = Object.fromEntries(todos.map((x) => [x.codigo, x.ordemEtapa]))
+  assert.ok(ordem[5] < ordem[1] && ordem[1] < ordem[2])
+  // Etapas fora do catálogo ficam junto da equivalente: Dados Básicos logo depois de Nova Oportunidade
+  const { ordemEtapaFunilVendas } = indicadores
+  assert.ok(ordemEtapaFunilVendas('NOVA OPORTUNIDADE') < ordemEtapaFunilVendas('DADOS BÁSICOS'))
+  assert.ok(ordemEtapaFunilVendas('DADOS BÁSICOS') < ordemEtapaFunilVendas('PENDENTE'))
+  assert.ok(ordemEtapaFunilVendas('APRESENTAÇÃO PROPOSTA') < ordemEtapaFunilVendas('PROPOSTA APRES. - EXPERT'))
+  assert.ok(ordemEtapaFunilVendas('PROPOSTA APRES. - EXPERT') < ordemEtapaFunilVendas('** NEGOCIAÇÃO'))
+  const f = todos.filter((x) => x.fase === 'negociacao')
+  assert.deepEqual(f.map((x) => x.codigo), [5, 1, 2]) // maior valor primeiro
   const [c5, c1, c2] = f
   assert.equal(c1.valorProposta, 12000)
   assert.equal(c1.aprovada, true)

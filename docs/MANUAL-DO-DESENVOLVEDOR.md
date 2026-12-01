@@ -54,7 +54,7 @@ Um **painel web de gestão da ICF Energy** (energia solar) que junta, numa tela 
 | Aba | Endereço | Para quem / o que mostra |
 |---|---|---|
 | Visão Geral | `/` | Dashboard geral e Visão Executiva por etapa (funis, cards por mês, geografia). |
-| Vendas | `/#vendas` | Duas abas: **Vendas · Sales** (vendas fechadas, metas por vendedor, extrato com o último funil do card) e **Funil de Vendas** (cards em negociação no funil 04, propostas, previsão de fechamento). |
+| Vendas | `/#vendas` | Uma página só, de cima para baixo: filtros Vendedor e Cliente (valem para tudo); **caminho da venda** (Em negociação → Ganhos aguardando venda → Vendas fechadas); **1. Em negociação** (funil 04 etapa por etapa, previsão de fechamento, vendedores, extrato); **2. Vendas fechadas** (Ano, Mês, Status; gráficos, mapa, extrato, metas). |
 | Gestão de Usinas | `/#usinas` | Mapa e indicadores das usinas (SolarZ), farol diário. |
 | Engenharia | `/#engenharia` | Gestão diária (cards com problema + ação combinada), Acordos do dia, Colaboradores, Resumo por funil. |
 | Engenharia - Pieta | `/#pieta` | SLA de atendimento dos chamados da Pieta. |
@@ -158,7 +158,7 @@ groner-mcp/
 │   │   ├── gestao.js       Aba Gestão diária
 │   │   ├── acordos.js      Aba Acordos do dia
 │   │   ├── colaboradores.js Aba Colaboradores
-│   │   └── funil-vendas.js Aba Funil de Vendas (dentro de Vendas)
+│   │   └── funil-vendas.js Aba Vendas: caminho da venda e parte 1 (Em negociação)
 │   └── pieta/index.html    SLA de atendimento da Pieta
 ├── scripts/                Rotinas de linha de comando (rodam local ou no GitHub Actions)
 ├── neon/ supabase/         SQL da tabela única e das funções dashboard_crm_*
@@ -320,7 +320,7 @@ Express em `server/app.js`. Localmente roda em `localhost:3001` (`server/index.j
 | Rota | Arquivo | Usada por |
 |---|---|---|
 | `GET /api/indicadores/cards`, `/eng-resumo`, `/sales` | `indicadoresRoutes.js` + `indicadores.js` | `public/indicadores` (via `shim.js`) |
-| `GET /api/indicadores/funil-vendas` | idem (`montarFunilVendas`) | Funil de Vendas (aba Vendas, `funil-vendas.js`) |
+| `GET /api/indicadores/funil-vendas` | idem (`montarFunilVendas`) | Caminho da venda e parte 1 da aba Vendas (`funil-vendas.js`) |
 | `GET /api/indicadores/status` | idem | Totais, última carga e lacunas de cada lista |
 | `GET/PUT /api/indicadores/metas/:id` | idem | Metas por vendedor (aba Vendas) |
 | `GET /api/indicadores/engenharia/gestao` | idem + `engenhariaGestao.js` | Gestão diária |
@@ -377,7 +377,7 @@ pensar nisso.
 | Aba | iframe | Visões dentro do iframe (`data-tab`) |
 |---|---|---|
 | Visão Geral | `/indicadores/index.html?embed=1&grupo=geral` | `dash` (Dashboard), `exec` (Visão Executiva) |
-| Vendas | `…&grupo=vendas` | `sales`, `funvendas` (funil-vendas.js) |
+| Vendas | `…&grupo=vendas` | `sales` (o caminho da venda e a parte 1 são desenhados por funil-vendas.js dentro dela) |
 | Engenharia | `…&grupo=engenharia` | `gestao` (gestao.js), `acordos` (acordos.js), `colab` (colaboradores.js), `funeng` |
 | Engenharia - Pieta | `/pieta/index.html?embed=1` | página única |
 
