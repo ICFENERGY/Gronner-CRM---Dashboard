@@ -420,6 +420,7 @@ body {
     <button class="eng-tab-btn is-active" data-tab="dash" type="button">Dashboard</button>
     <button class="eng-tab-btn" data-tab="exec" type="button">Visão Executiva · por Etapa</button>
     <button class="eng-tab-btn" data-tab="sales" type="button">Vendas · Sales</button>
+    <button class="eng-tab-btn" data-tab="funvendas" type="button">Funil de Vendas</button>
     <button class="eng-tab-btn" data-tab="gestao" type="button">Gestão diária</button>
     <button class="eng-tab-btn" data-tab="acordos" type="button">Acordos do dia</button>
     <button class="eng-tab-btn" data-tab="colab" type="button">Colaboradores</button>
@@ -705,6 +706,8 @@ body {
 
   <section class="eng-view" id="eng-view-acordos" hidden></section>
   <section class="eng-view" id="eng-view-colab" hidden></section>
+  <!-- Funil de Vendas (cards em negociação no funil 04): desenhado por funil-vendas.js -->
+  <section class="eng-view" id="eng-view-funvendas" hidden></section>
 
   <section class="eng-view" id="eng-view-funeng" hidden>
     <section class="eng-filterbar">
@@ -1025,11 +1028,10 @@ body {
   html.classList.add('embed');
   function tema(t) { if (t === 'dark' || t === 'light') html.setAttribute('data-theme', t); }
   tema(q.get('tema'));
-  // Grupos: geral = Dashboard e Visão Executiva; engenharia = Gestão diária e Resumo por funil; vendas = só Vendas (sem barra de abas).
+  // Grupos: geral = Dashboard e Visão Executiva; engenharia = Gestão diária e Resumo por funil; vendas = Vendas e Funil de Vendas.
   var grupo = { vendas: 'vendas', engenharia: 'engenharia' }[q.get('grupo')] || 'geral';
-  var permitidas = { vendas: ['sales'], engenharia: ['gestao', 'acordos', 'colab', 'funeng'], geral: ['dash', 'exec'] }[grupo];
+  var permitidas = { vendas: ['sales', 'funvendas'], engenharia: ['gestao', 'acordos', 'colab', 'funeng'], geral: ['dash', 'exec'] }[grupo];
   document.querySelectorAll('.eng-tab-btn').forEach(function (b) { if (permitidas.indexOf(b.dataset.tab) < 0) b.hidden = true; });
-  if (grupo === 'vendas') html.classList.add('embed-sem-abas');
   if (grupo === 'engenharia') {
     // Evita o clarão do Dashboard antes dos dados chegarem: a primeira aba do grupo já nasce aberta.
     ['dash', 'exec', 'sales', 'funeng', 'acordos', 'colab'].forEach(function (v) { var el = document.getElementById('eng-view-' + v); if (el) el.hidden = true; });
@@ -1059,6 +1061,7 @@ body {
 <script src="/indicadores/gestao.js"></script>
 <script src="/indicadores/acordos.js"></script>
 <script src="/indicadores/colaboradores.js"></script>
+<script src="/indicadores/funil-vendas.js"></script>
 <script src="/indicadores/mapa-brasil.js"></script>
 <script>
 (function () {
@@ -2999,7 +3002,9 @@ body {
         document.getElementById('eng-view-gestao').hidden = btn.dataset.tab !== 'gestao';
         document.getElementById('eng-view-acordos').hidden = btn.dataset.tab !== 'acordos';
         document.getElementById('eng-view-colab').hidden = btn.dataset.tab !== 'colab';
-        document.getElementById('eng-main-filterbar').hidden = ['sales', 'funeng', 'gestao', 'acordos', 'colab'].indexOf(btn.dataset.tab) >= 0;
+        document.getElementById('eng-view-funvendas').hidden = btn.dataset.tab !== 'funvendas';
+        document.getElementById('eng-main-filterbar').hidden = ['sales', 'funvendas', 'funeng', 'gestao', 'acordos', 'colab'].indexOf(btn.dataset.tab) >= 0;
+        if (btn.dataset.tab === 'funvendas' && window.engFunilVendas) window.engFunilVendas.mostrar();
         if (btn.dataset.tab === 'gestao' && window.engGestao) window.engGestao.mostrar();
         if (btn.dataset.tab === 'acordos' && window.engAcordos) window.engAcordos.mostrar();
         if (btn.dataset.tab === 'colab' && window.engColab) window.engColab.mostrar();
