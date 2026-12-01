@@ -55,6 +55,7 @@ Um **painel web de gestão da ICF Energy** (energia solar) que junta, numa tela 
 |---|---|---|
 | Visão Geral | `/` | Dashboard geral e Visão Executiva por etapa (funis, cards por mês, geografia). |
 | Vendas | `/#vendas` | Vendas fechadas (filtros Ano, Mês, Status, Vendedor, Cliente; indicadores, roscas, mapa, extrato, metas) e, no mesmo padrão, o Funil de Vendas: indicadores Em negociação, Propostas aceitas e Ganhos sem venda, roscas Etapas e Previsão de Fechamento e o Extrato · Funil de Vendas. |
+| Funil 04 · Vendas Solar | `/#funil04` | Cópia da tela de Vendas só com os cards do Funil de Vendas Solar (04), em todas as etapas: Status = etapa no funil 04 (numerada na ordem do funil), valor = proposta, ano/mês = abertura do card. |
 | Gestão de Usinas | `/#usinas` | Mapa e indicadores das usinas (SolarZ), farol diário. |
 | Engenharia | `/#engenharia` | Gestão diária (cards com problema + ação combinada), Acordos do dia, Colaboradores, Resumo por funil. |
 | Engenharia - Pieta | `/#pieta` | SLA de atendimento dos chamados da Pieta. |
@@ -321,6 +322,7 @@ Express em `server/app.js`. Localmente roda em `localhost:3001` (`server/index.j
 |---|---|---|
 | `GET /api/indicadores/cards`, `/eng-resumo`, `/sales` | `indicadoresRoutes.js` + `indicadores.js` | `public/indicadores` (via `shim.js`) |
 | `GET /api/indicadores/funil-vendas` | idem (`montarFunilVendas`) | Funil de Vendas dentro da aba Vendas (`funil-vendas.js`) |
+| `GET /api/indicadores/funil-04` | idem (`montarFunil04`) | Aba Funil 04 · Vendas Solar (cards do funil 04 no formato de `/sales`) |
 | `GET /api/indicadores/status` | idem | Totais, última carga e lacunas de cada lista |
 | `GET/PUT /api/indicadores/metas/:id` | idem | Metas por vendedor (aba Vendas) |
 | `GET /api/indicadores/engenharia/gestao` | idem + `engenhariaGestao.js` | Gestão diária |
@@ -378,6 +380,7 @@ pensar nisso.
 |---|---|---|
 | Visão Geral | `/indicadores/index.html?embed=1&grupo=geral` | `dash` (Dashboard), `exec` (Visão Executiva) |
 | Vendas | `…&grupo=vendas` | `sales` (as peças do Funil de Vendas são preenchidas por funil-vendas.js) |
+| Funil 04 · Vendas Solar | `…&grupo=funil04` | `sales` com a fonte trocada para `/api/indicadores/funil-04` (shim.js) e os textos de "venda" trocados por "card" (`modoFunil04` e `MODO_F04` no index.html) |
 | Engenharia | `…&grupo=engenharia` | `gestao` (gestao.js), `acordos` (acordos.js), `colab` (colaboradores.js), `funeng` |
 | Engenharia - Pieta | `/pieta/index.html?embed=1` | página única |
 

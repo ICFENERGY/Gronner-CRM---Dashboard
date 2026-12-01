@@ -3,7 +3,8 @@
  *   GET /api/indicadores/cards       formato de docs/data_cards.json
  *   GET /api/indicadores/eng-resumo  formato de docs/data_eng_resumo.json
  *   GET /api/indicadores/sales       formato de docs/data_sales.json
- *   GET /api/indicadores/funil-vendas  cards do funil 04: em negociação e ganhos (com/sem venda) — aba Vendas
+ *   GET /api/indicadores/funil-vendas  cards do funil 04: em negociação, ganhos (com/sem venda) e perdidos — aba Vendas
+ *   GET /api/indicadores/funil-04      cards do funil 04 no formato de /sales — aba "Funil 04 · Vendas Solar"
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
  *   GET /api/indicadores/status      totais, data da última carga e lacunas de cada lista
@@ -30,7 +31,7 @@ import { dealsEnriquecido, salesEnriquecido } from './enrichment.js'
 import { normalizarProjetoLido } from './mappers.js'
 import { getPgSql, jsonb, TABELA_SQL } from './pgSql.js'
 import { loadSyncedEntity } from './syncStore.js'
-import { ID_META, LACUNAS, montarCards, montarEngResumo, montarFunilVendas, montarSales, validarMeta } from './indicadores.js'
+import { ID_META, LACUNAS, montarCards, montarEngResumo, montarFunil04, montarFunilVendas, montarSales, validarMeta } from './indicadores.js'
 import { lerPietaParaSla, montarChamadosSla, resumoDaCobertura } from './pietaSla.js'
 import { buscarPorCodigo, chaveAcao, diaBrasilia, ENTIDADE_ACOES, calendarioColaboradores, juntarAcoes, metricasColaboradores, montarAcordos, previsaoColaboradores, montarGestao, registroAcordo, resumoGestao, validarAcao } from './engenhariaGestao.js'
 import { registrarNoGroner } from './gronerAcoes.js'
@@ -100,12 +101,14 @@ export function createIndicadoresRouter({
     }
   })
 
-  const funilVendas = () => cached(`${prefixo}-funil-vendas`, ttlMs, async () => {
+  const entradasFunil = async () => {
     const [projetos, propostas, vendas] = await Promise.all([ler('projetos'), ler('propostas'), ler('vendas')])
     const t = agora()
     const items = (projetos?.items ?? []).map((p) => normalizarProjetoLido(p, dealsEnriquecido, t))
-    return montarFunilVendas(items, { propostas: propostas?.items ?? [], vendas: vendas?.items ?? [] })
-  })
+    return [items, { propostas: propostas?.items ?? [], vendas: vendas?.items ?? [] }]
+  }
+  const funilVendas = () => cached(`${prefixo}-funil-vendas`, ttlMs, async () => montarFunilVendas(...(await entradasFunil())))
+  const funil04 = () => cached(`${prefixo}-funil-04`, ttlMs, async () => montarFunil04(...(await entradasFunil())))
 
   const pieta = () => cached(`${prefixo}-pieta`, ttlMs, async () => {
     const lerNeon = async () => {
@@ -137,6 +140,10 @@ export function createIndicadoresRouter({
 
   router.get('/funil-vendas', async (_req, res) => {
     try { enviar(res, await funilVendas()) } catch (err) { responderErro(res, err) }
+  })
+
+  router.get('/funil-04', async (_req, res) => {
+    try { enviar(res, await funil04()) } catch (err) { responderErro(res, err) }
   })
 
   router.get('/pieta', async (_req, res) => {
