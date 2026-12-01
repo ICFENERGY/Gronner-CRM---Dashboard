@@ -1071,6 +1071,7 @@ body {
   html.embed .eng-band { display: none; }
   html.embed #dash-root { padding-block: 8px 24px; max-width: none; padding-left: 4px; padding-right: 4px; }
   html.embed.embed-sem-abas .eng-tabs { display: none; }
+  html.modo-funil04 .so-vendas { display: none !important; }
 </style>
 <script>
 (function () {
@@ -1081,10 +1082,46 @@ body {
   function tema(t) { if (t === 'dark' || t === 'light') html.setAttribute('data-theme', t); }
   tema(q.get('tema'));
   // Grupos: geral = Dashboard e Visão Executiva; engenharia = Gestão diária e Resumo por funil; vendas = só Vendas (sem barra de abas).
-  var grupo = { vendas: 'vendas', engenharia: 'engenharia' }[q.get('grupo')] || 'geral';
-  var permitidas = { vendas: ['sales'], engenharia: ['gestao', 'acordos', 'colab', 'funeng'], geral: ['dash', 'exec'] }[grupo];
+  var grupo = { vendas: 'vendas', funil04: 'funil04', engenharia: 'engenharia' }[q.get('grupo')] || 'geral';
+  var permitidas = { vendas: ['sales'], funil04: ['sales'], engenharia: ['gestao', 'acordos', 'colab', 'funeng'], geral: ['dash', 'exec'] }[grupo];
   document.querySelectorAll('.eng-tab-btn').forEach(function (b) { if (permitidas.indexOf(b.dataset.tab) < 0) b.hidden = true; });
-  if (grupo === 'vendas') html.classList.add('embed-sem-abas');
+  if (grupo === 'vendas' || grupo === 'funil04') html.classList.add('embed-sem-abas');
+  if (grupo === 'funil04') modoFunil04();
+  // Aba "Funil 04 · Vendas Solar": mesma tela de Vendas com os cards do funil 04 (fonte trocada em shim.js).
+  // Aqui só os textos fixos que falam de "venda" e as peças que só valem para vendas (metas, bloco do Funil de Vendas).
+  function modoFunil04() {
+    html.classList.add('modo-funil04');
+    var v = document.getElementById('eng-view-sales');
+    if (!v) return;
+    var troca = function (sel, de, para) {
+      v.querySelectorAll(sel).forEach(function (e) { if (e.textContent.trim() === de) e.textContent = para; });
+    };
+    troca('.eng-field > span', 'Ano Venda', 'Ano (abertura)');
+    troca('.eng-field > span', 'Mês Venda', 'Mês (abertura)');
+    var st = document.getElementById('es-f-funil'); if (st) st.closest('label').title = 'Etapa do card no funil 04 (entre parênteses, quantos cards)';
+    troca('.eng-kpi-label', 'SOMA DE VALOR TOTAL', 'VALOR DAS PROPOSTAS');
+    troca('.eng-kpi-sub', 'cards sales', 'cards no funil 04');
+    troca('.eng-kpi-sub', 'soma do período', 'soma das propostas');
+    troca('.eng-kpi-sub', 'sales', 'valor ÷ cards');
+    troca('.eng-tipo-head', 'Negócio', 'Tipo de negócio');
+    troca('.eng-tipo-head', 'Venda Mensal %', 'Abertura por mês %');
+    troca('h2', 'Ano Venda', 'Ano de abertura');
+    troca('h2', 'Venda Mensal (R$)', 'Propostas por mês de abertura (R$)');
+    troca('h2', 'Vendas por Cidade', 'Cards por cidade');
+    troca('h2', 'Mapa de Vendas por Região', 'Mapa de cards por região');
+    troca('h2', 'Extrato geral', 'Extrato · Funil 04');
+    troca('.eng-panel-note', 'Quantidade de vendas por estado', 'Quantidade de cards por estado');
+    troca('.es-ordem', 'Data da venda', 'Abertura');
+    troca('.es-ordem', 'Status', 'Etapa (funil 04)');
+    troca('.es-ordem', 'Valor', 'Valor da proposta');
+    var ajuda = v.querySelector('#eng-sales-extrato-table') && v.querySelector('#eng-sales-extrato-table').closest('section').querySelector('.es-extrato-ajuda');
+    if (ajuda) ajuda.innerHTML = 'Um card por linha, com os filtros acima. <b>Etapa</b> é onde o card está no Funil de Vendas Solar (04) e desde quando. ' +
+      'Valor = proposta aceita; sem ela, a última proposta. Clique no título de uma coluna para ordenar e na etapa para ver só os cards dela.';
+    ['es-meta-toggle', 'es-meta-panel'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.add('so-vendas'); });
+    ['vd-k-neg', 'vd-k-aceitas', 'vd-k-ganhos'].forEach(function (id) { var e = document.getElementById(id); if (e) e.closest('.eng-kpi').classList.add('so-vendas'); });
+    ['vd-etapas-donut', 'vd-prev-donut'].forEach(function (id) { var e = document.getElementById(id); if (e) e.closest('.eng-tipo-card').classList.add('so-vendas'); });
+    var fv = document.getElementById('fv-tbody'); if (fv) fv.closest('section').classList.add('so-vendas');
+  }
   if (grupo === 'engenharia') {
     // Evita o clarão do Dashboard antes dos dados chegarem: a primeira aba do grupo já nasce aberta.
     ['dash', 'exec', 'sales', 'funeng', 'acordos', 'colab'].forEach(function (v) { var el = document.getElementById('eng-view-' + v); if (el) el.hidden = true; });
@@ -2341,6 +2378,9 @@ body {
   }
 
   const ES_SEM_FUNIL = '__sem_funil__';
+  // Aba "Funil 04 · Vendas Solar" (grupo=funil04): mesma tela, com cards do funil 04 no lugar das vendas.
+  const MODO_F04 = new URLSearchParams(window.location.search).get('grupo') === 'funil04';
+  const ITEM = MODO_F04 ? 'card(s)' : 'venda(s)';
   // Funis em que o card da venda está (lista do servidor; sem ela, só a posição principal).
   function funisDaVenda(r) {
     if (Array.isArray(r.funis) && r.funis.length) return r.funis;
@@ -2357,6 +2397,7 @@ body {
   const tipoLegivel = t => String(t || '').replace(/^\*+/, '').replace(/_+/g, ' ').trim();
   // Cor do status pelo grupo do funil (mesmas cores do gráfico "Cards por grupo de funil"); Perdas em vermelho.
   function corDoFunil(f) {
+    if (MODO_F04) return /PERDIDO/i.test(f) ? 'var(--eng-red)' : /EMISS|GANHA|FECHADO/i.test(f) ? 'var(--eng-green)' : 'var(--eng-teal)';
     if (/^\s*22\./.test(String(f || ''))) return 'var(--eng-red)';
     const g = FUNIL_GRUPOS.find(x => x.nome === funilGrupo(f));
     return g ? g.cor : 'var(--cat-outros)';
@@ -2394,9 +2435,10 @@ body {
     const f = currentSalesFilters();
     const el = document.getElementById('es-filter-summary');
     el.textContent = (hasAnySalesFilter(f)
-      ? `Filtros aplicados — exibindo ${rows.length.toLocaleString('pt-BR')} de ${salesRows.length.toLocaleString('pt-BR')} venda(s).`
-      : `Sem filtros — exibindo todas as ${salesRows.length.toLocaleString('pt-BR')} venda(s).`)
-      + ' Ano, Mês e Status filtram as vendas; Vendedor e Cliente filtram também o Funil de Vendas.';
+      ? `Filtros aplicados — exibindo ${rows.length.toLocaleString('pt-BR')} de ${salesRows.length.toLocaleString('pt-BR')} ${ITEM}.`
+      : `Sem filtros — exibindo ${MODO_F04 ? 'todos os' : 'todas as'} ${salesRows.length.toLocaleString('pt-BR')} ${ITEM}.`)
+      + (MODO_F04 ? ' Só o Funil de Vendas Solar (04), todas as etapas. Ano e mês: abertura do card.'
+        : ' Ano, Mês e Status filtram as vendas; Vendedor e Cliente filtram também o Funil de Vendas.');
   }
 
   function updateSalesKpis(rows) {
@@ -2519,7 +2561,7 @@ body {
            data-tip="${escAttr('<strong>Funis em que o card está</strong><br>' + lista.map(escHtml).join('<br>'))}">+${outros.length} funi${outros.length === 1 ? 'l' : 's'}</span>`
       : '';
     return `<button type="button" class="es-status" style="--es-cor:${corDoFunil(pos.funil)}" data-funil="${escAttr(pos.funil)}"
-              title="Ver só as vendas em ${escAttr(pos.funil)}"><b>${escHtml(pos.funil)}</b><span>${escHtml(pos.etapa || '—')}</span></button>${mais}`;
+              title="Ver só ${MODO_F04 ? 'os cards' : 'as vendas'} em ${escAttr(pos.funil)}"><b>${escHtml(pos.funil)}</b><span>${escHtml(pos.etapa || '—')}</span></button>${mais}`;
   }
 
   function drawSalesExtratoTable(rows) {
@@ -2533,13 +2575,13 @@ body {
       th.setAttribute('aria-sort', th.dataset.ordem === esOrdem.campo ? (esOrdem.dir === 'asc' ? 'ascending' : 'descending') : 'none');
     });
     const total = sorted.reduce((s, r) => s + (r.valorTotal || 0), 0);
-    document.getElementById('eng-sales-extrato-note').textContent = `${sorted.length.toLocaleString('pt-BR')} venda(s) · ${BRL.format(total)}`;
+    document.getElementById('eng-sales-extrato-note').textContent = `${sorted.length.toLocaleString('pt-BR')} ${ITEM} · ${BRL.format(total)}`;
     const tbody = document.getElementById('eng-sales-extrato-tbody');
     const linha = r => `
       <tr>
         <td>${r._time ? fmtDate(r._time) : '—'}</td>
         <td class="es-cliente"><span class="es-cliente-nome">${escHtml(r.nome || '—')}</span>
-          <span class="es-sub">Venda nº ${escHtml(r.codigo)}${r.idNegocio ? ' · Card ' + escHtml(r.idNegocio) : ''}</span></td>
+          <span class="es-sub">${MODO_F04 ? 'Card ' + escHtml(r.codigo) : 'Venda nº ' + escHtml(r.codigo) + (r.idNegocio ? ' · Card ' + escHtml(r.idNegocio) : '')}</span></td>
         <td>${escHtml(r.vendedor || '—')}</td>
         <td>${statusDaVenda(r)}</td>
         <td>${escHtml(tipoLegivel(r.tipoNegocio) || '—')}</td>
@@ -2549,7 +2591,7 @@ body {
     `;
     let html;
     if (!sorted.length) {
-      html = '<tr><td colspan="7" class="es-sem">Nenhuma venda com os filtros escolhidos.</td></tr>';
+      html = `<tr><td colspan="7" class="es-sem">${MODO_F04 ? 'Nenhum card' : 'Nenhuma venda'} com os filtros escolhidos.</td></tr>`;
     } else if (document.getElementById('es-agrupar').checked) {
       // Grupos por vendedor, do maior valor vendido para o menor; dentro do grupo vale a ordenação da coluna.
       const grupos = new Map();
@@ -2562,7 +2604,7 @@ body {
       html = Array.from(grupos.values()).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR')).map(g => {
         const aberto = !esFechados.has(g.nome);
         return `<tr class="es-grupo"><td colspan="7"><button type="button" class="es-grupo-btn" data-grupo="${escAttr(g.nome)}" aria-expanded="${aberto}">
-            <b>${escHtml(g.nome)}</b><span>${g.linhas.length.toLocaleString('pt-BR')} venda(s)</span><span class="es-grupo-total">${BRL.format(g.total)}</span></button></td></tr>`
+            <b>${escHtml(g.nome)}</b><span>${g.linhas.length.toLocaleString('pt-BR')} ${ITEM}</span><span class="es-grupo-total">${BRL.format(g.total)}</span></button></td></tr>`
           + (aberto ? g.linhas.map(linha).join('') : '');
       }).join('');
     } else {
@@ -2570,7 +2612,7 @@ body {
     }
     tbody.innerHTML = html;
     document.getElementById('eng-sales-extrato-tfoot').innerHTML = sorted.length
-      ? `<tr><td colspan="6">Total · ${sorted.length.toLocaleString('pt-BR')} venda(s)</td><td class="num">${BRL.format(total)}</td></tr>`
+      ? `<tr><td colspan="6">Total · ${sorted.length.toLocaleString('pt-BR')} ${ITEM}</td><td class="num">${BRL.format(total)}</td></tr>`
       : '';
     tbody.querySelectorAll('.es-mais').forEach(el => {
       el.addEventListener('mousemove', e => showTooltip(e, el.dataset.tip));
@@ -2603,7 +2645,7 @@ body {
     const valorDe = d => d[medida];
     const maximo = Math.max(1, ...Array.from(porUf.values(), valorDe));
     const total = Array.from(porUf.values()).reduce((s, d) => s + valorDe(d), 0);
-    const fmt = v => v.toLocaleString('pt-BR') + (v === 1 ? ' venda' : ' vendas');
+    const fmt = v => v.toLocaleString('pt-BR') + (MODO_F04 ? (v === 1 ? ' card' : ' cards') : (v === 1 ? ' venda' : ' vendas'));
     const pct = v => (total ? (v / total) * 100 : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
     const ranking = Array.from(porUf.values()).sort((a, b) => valorDe(b) - valorDe(a));
     const top = new Set(ranking.slice(0, 5).map(d => d.uf));
@@ -2611,8 +2653,8 @@ body {
     const cor = d => d ? 'color-mix(in srgb, var(--icf-mag) ' + Math.round(14 + 86 * Math.sqrt(valorDe(d) / maximo)) + '%, var(--color-bg))' : 'color-mix(in srgb, var(--color-fg-muted) 22%, var(--color-bg))';
     svg.innerHTML = mapa.ufs.map(c => {
       const d = porUf.get(c.uf);
-      const dica = d ? '<strong>' + escHtml(UF_NOMES[c.uf] || c.uf) + '</strong><br>' + d.qtd.toLocaleString('pt-BR') + ' venda(s)<br>' + pct(valorDe(d)) + ' das vendas'
-        : '<strong>' + escHtml(UF_NOMES[c.uf] || c.uf) + '</strong><br>Sem vendas no filtro';
+      const dica = d ? '<strong>' + escHtml(UF_NOMES[c.uf] || c.uf) + '</strong><br>' + d.qtd.toLocaleString('pt-BR') + ' ' + ITEM + '<br>' + pct(valorDe(d)) + (MODO_F04 ? ' dos cards' : ' das vendas')
+        : '<strong>' + escHtml(UF_NOMES[c.uf] || c.uf) + '</strong><br>' + (MODO_F04 ? 'Sem cards no filtro' : 'Sem vendas no filtro');
       return '<path data-tip="' + escAttr(dica) + '" d="' + c.d + '" fill="' + cor(d) + '"></path>';
     }).join('') + mapa.ufs.map(c => {
       const d = porUf.get(c.uf);
@@ -2635,7 +2677,7 @@ body {
       p.addEventListener('mousemove', e => showTooltip(e, p.dataset.tip));
       p.addEventListener('mouseleave', hideTooltip);
     });
-    document.getElementById('eng-sales-mapa-note').textContent = porUf.size ? porUf.size + ' estado(s) com vendas · maior concentração em ' + (UF_NOMES[ranking[0].uf] || ranking[0].uf) + ' (' + pct(valorDe(ranking[0])) + ').' : 'Sem vendas no filtro.';
+    document.getElementById('eng-sales-mapa-note').textContent = porUf.size ? porUf.size + ' estado(s) com ' + (MODO_F04 ? 'cards' : 'vendas') + ' · maior concentração em ' + (UF_NOMES[ranking[0].uf] || ranking[0].uf) + ' (' + pct(valorDe(ranking[0])) + ').' : (MODO_F04 ? 'Sem cards no filtro.' : 'Sem vendas no filtro.');
     document.getElementById('eng-sales-mapa-rank').innerHTML = ranking.map((d, i) =>
       '<li><span class="pos">' + (i + 1) + '</span><span class="uf">' + d.uf + '<small>' + escHtml(UF_NOMES[d.uf] || '') + '</small></span><span class="val">' + escHtml(fmt(valorDe(d))) + ' · ' + pct(valorDe(d)) + '</span></li>').join('');
   }
@@ -2653,7 +2695,7 @@ body {
     drawSalesMapa(rows);
     drawSalesExtratoTable(rows);
     updateSalesSummary(rows);
-    if (window.engFunilVendas) window.engFunilVendas.redesenhar();
+    if (window.engFunilVendas && !MODO_F04) window.engFunilVendas.redesenhar();
   }
 
   // Para funil-vendas.js: mesmo gráfico de rosca e mesmas cores da página; reconstrução das listas de filtro.
@@ -2715,7 +2757,7 @@ body {
     buildSalesFilterOptions();
     setupSalesFilters();
     setupMetaPanel();
-    if (window.engFunilVendas) window.engFunilVendas.mostrar();
+    if (window.engFunilVendas && !MODO_F04) window.engFunilVendas.mostrar();
     if (!document.getElementById('eng-view-sales').hidden) drawSalesView();
   }
 

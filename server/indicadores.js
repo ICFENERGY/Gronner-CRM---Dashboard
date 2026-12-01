@@ -365,7 +365,7 @@ export function etapaGanhaFunilVendas(etapa) {
 /** Ordem das etapas do funil 04 no Groner (shared/gronerFunis.js); etapa fora da lista vai para o fim. */
 const ORDEM_FUNIL_04 = (Object.entries(gronerFunis.funilEtapas ?? {}).find(([f]) => numeroFunil(f) === '04')?.[1] ?? []).map(compacto)
 // Etapas em uso que não estão no catálogo: ficam junto da etapa equivalente (posição fracionária).
-const ORDEM_EXTRA_04 = { DADOSBASICOS: ['NOVAOPORTUNIDADE', 0.5], PROPOSTAAPRES: ['APRESENTACAOPROPOSTA', 0.5] }
+const ORDEM_EXTRA_04 = { DADOSBASICOS: ['NOVAOPORTUNIDADE', 0.5], PROPOSTAAPRES: ['APRESENTACAOPROPOSTA', 0.5], OPORTUNIDADEGANHA: ['EMISSAOCONTRATOPROCURACAO', 0.5] }
 export function ordemEtapaFunilVendas(etapa) {
   const alvo = compacto(etapa)
   const i = ORDEM_FUNIL_04.findIndex((e) => e && (alvo === e || alvo.startsWith(e) || e.startsWith(alvo)))
@@ -377,8 +377,9 @@ export function ordemEtapaFunilVendas(etapa) {
 
 /**
  * Funil de Vendas da aba Vendas (no lugar da página "Funil de Vendas" do Power BI feita com o Deals): um item por card
- * que está no funil 04, fora as etapas de negócio perdido.
- *   fase 'negociacao' = ainda não fechou; fase 'ganho' = etapa de negócio ganho (temVenda diz se a venda já foi
+ * que está no funil 04, em qualquer etapa.
+ *   fase 'negociacao' = ainda não fechou; fase 'perdido' = etapa de negócio perdido (a aba Vendas não mostra);
+ *   fase 'ganho' = etapa de negócio ganho (temVenda diz se a venda já foi
  *   cadastrada no Groner: os ganhos sem venda são o passo do meio entre a negociação e as vendas fechadas).
  *   ordemEtapa = posição da etapa no funil 04 (para desenhar o funil na ordem em que o negócio anda).
  * Valor do card = proposta aceita; sem proposta
@@ -400,7 +401,7 @@ export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}
     const fluxo = (Array.isArray(p?.fluxos) ? p.fluxos : []).find((f) => numeroFunil(f?.funil) === '04')
       ?? (numeroFunil(p?.funil) === '04' ? { funil: p.funil, etapa: p.etapa } : null)
     if (!fluxo || !texto(fluxo.etapa)) continue
-    if (PERDIDAS_COMPACTAS.some((x) => compacto(fluxo.etapa).startsWith(x))) continue
+    const perdido = PERDIDAS_COMPACTAS.some((x) => compacto(fluxo.etapa).startsWith(x))
     const id = numero(p.id)
     const lista = porProjeto.get(id) ?? []
     const aceita = lista.find((x) => x?.aceita)
@@ -411,7 +412,7 @@ export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}
     const { ano, mes } = anoMes(p.dataInclusao)
     itens.push({
       codigo: id,
-      fase: etapaGanhaFunilVendas(fluxo.etapa) ? 'ganho' : 'negociacao',
+      fase: perdido ? 'perdido' : etapaGanhaFunilVendas(fluxo.etapa) ? 'ganho' : 'negociacao',
       temVenda: vendidos.has(id),
       nome: texto(p.nome),
       vendedor: texto(p.vendedorResponsavel),
@@ -434,6 +435,58 @@ export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}
     })
   }
   return itens.sort((a, b) => (b.valorProposta - a.valorProposta) || ((a.codigo ?? 0) - (b.codigo ?? 0)))
+}
+
+/**
+ * Aba "Funil 04 · Vendas Solar": os cards do funil 04 (todas as etapas) no MESMO formato da lista de vendas
+ * (montarSales), para a tela de Vendas ser reaproveitada sem mudança de lógica:
+ *   valorTotal = valor da proposta; dataVenda/ano/mes = abertura do card; funilAtual = etapa no funil 04, numerada na
+ *   ordem do funil ("01. NOVA OPORTUNIDADE"), para o filtro Status e a coluna Status saírem na ordem certa;
+ *   etapaAtual = desde quando o card está na etapa.
+ * Vem de montarFunilVendas (mesmas regras de valor e de proposta aceita).
+ */
+export function montarFunil04(projetos, opcoes = {}) {
+  const cards = montarFunilVendas(projetos, opcoes)
+  const limpar = (t) => String(t ?? '').replace(/^[\s*]+/, '').replace(/->\s*$/, '').trim()
+  // Número de cada etapa = posição entre as etapas em uso, na ordem do funil 04.
+  const etapas = [...new Map(cards.map((c) => [limpar(c.etapa), c.ordemEtapa ?? 90])).entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+  const numero = new Map(etapas.map(([nome], i) => [nome, String(i + 1).padStart(2, '0')]))
+  return cards.map((c) => {
+    const etapa = limpar(c.etapa)
+    const desde = c.entradaEtapa ? `desde ${c.entradaEtapa.slice(8, 10)}/${c.entradaEtapa.slice(5, 7)}/${c.entradaEtapa.slice(0, 4)}` : null
+    return {
+      codigo: c.codigo,
+      idNegocio: null,
+      nome: c.nome,
+      vendedor: c.vendedor,
+      tipoNegocio: c.tipoNegocio ?? c.tipoProjeto,
+      tipoVenda: null,
+      statusVenda: null,
+      etapaNegocio: etapa,
+      statusNegocio: null,
+      origemContato: c.origem,
+      cidade: c.cidade,
+      uf: c.uf,
+      cep: null,
+      logradouro: null,
+      valorTotal: c.valorProposta ?? 0,
+      valorEntrada: null,
+      valorFinanciado: null,
+      valorProduto: null,
+      valorPago: null,
+      valorServico: null,
+      dataCadastro: c.dataAbertura,
+      dataVenda: c.dataAbertura,
+      ano: c.ano,
+      mes: c.mes,
+      funilAtual: `${numero.get(etapa)}. ${etapa}`,
+      etapaAtual: desde,
+      funis: [],
+      fase: c.fase,
+      aprovada: c.aprovada,
+      previsaoFechamento: c.previsaoFechamento,
+    }
+  }).sort((a, b) => (a.codigo ?? 0) - (b.codigo ?? 0))
 }
 
 // ─── Metas por vendedor ──────────────────────────────────────────────────────

@@ -195,9 +195,23 @@ test('funil de vendas: fase de cada card do funil 04, venda cadastrada, ordem da
     { projetoId: 2, aceita: false, preco: 9000, dataInclusao: '2026-11-01', projetoTipo: 'B2B_Igreja', kwP: 4.5 },
   ]
   projetos.push(p(7, 'PERDIDO'))
-  const todos = montarFunilVendas(projetos, { propostas, vendas: [{ idNegocio: 3 }] })
-  // Perdido (7) e o card de outro funil (6) ficam fora
+  const comPerdidos = montarFunilVendas(projetos, { propostas, vendas: [{ idNegocio: 3 }] })
+  assert.equal(comPerdidos.find((x) => x.codigo === 7).fase, 'perdido')
+  // O card de outro funil (6) fica fora
+  assert.ok(!comPerdidos.some((x) => x.codigo === 6))
+  const todos = comPerdidos.filter((x) => x.fase !== 'perdido')
   assert.deepEqual(todos.map((x) => x.codigo).sort(), [1, 2, 3, 4, 5])
+  // Aba Funil 04: os mesmos cards (com perdidos) no formato da lista de vendas, etapa numerada na ordem do funil
+  const f04 = indicadores.montarFunil04(projetos, { propostas, vendas: [{ idNegocio: 3 }] })
+  assert.deepEqual(f04.map((x) => x.codigo), [1, 2, 3, 4, 5, 7])
+  for (const campo of camposAtuais('sales')) assert.ok(campo in f04[0], `campo ${campo}`)
+  const c1f = f04.find((x) => x.codigo === 1)
+  assert.equal(c1f.valorTotal, 12000)
+  assert.equal(c1f.dataVenda, c1f.dataCadastro)
+  assert.match(c1f.funilAtual, /^\d{2}\. NEGOCIAÇÃO$/)
+  assert.equal(c1f.etapaAtual, 'desde 20/11/2026')
+  const num = (id) => Number(f04.find((x) => x.codigo === id).funilAtual.slice(0, 2))
+  assert.ok(num(5) < num(1) && num(1) < num(2)) // Proposta Criada < Negociação < Follow-up
   const fase = Object.fromEntries(todos.map((x) => [x.codigo, x.fase]))
   assert.deepEqual(fase, { 1: 'negociacao', 2: 'negociacao', 3: 'ganho', 4: 'ganho', 5: 'negociacao' })
   assert.equal(todos.find((x) => x.codigo === 3).temVenda, true)
@@ -211,6 +225,8 @@ test('funil de vendas: fase de cada card do funil 04, venda cadastrada, ordem da
   assert.ok(ordemEtapaFunilVendas('DADOS BÁSICOS') < ordemEtapaFunilVendas('PENDENTE'))
   assert.ok(ordemEtapaFunilVendas('APRESENTAÇÃO PROPOSTA') < ordemEtapaFunilVendas('PROPOSTA APRES. - EXPERT'))
   assert.ok(ordemEtapaFunilVendas('PROPOSTA APRES. - EXPERT') < ordemEtapaFunilVendas('** NEGOCIAÇÃO'))
+  assert.ok(ordemEtapaFunilVendas('EMISSÃO CONTRATO + PROCURAÇÃO->') < ordemEtapaFunilVendas('OPORTUNIDADE GANHA'))
+  assert.ok(ordemEtapaFunilVendas('OPORTUNIDADE GANHA') < ordemEtapaFunilVendas('PERDIDO'))
   const f = todos.filter((x) => x.fase === 'negociacao')
   assert.deepEqual(f.map((x) => x.codigo), [5, 1, 2]) // maior valor primeiro
   const [c5, c1, c2] = f
