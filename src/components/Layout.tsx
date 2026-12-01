@@ -55,7 +55,8 @@ export function Layout({
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            {aba === 'engenharia' && <ProximaAtualizacao />}
+            {/* Abas alimentadas pela base do sync-base (Groner): mostram a hora real da última atualização. */}
+            {(aba === 'geral' || aba === 'vendas' || aba === 'engenharia') && <ProximaAtualizacao />}
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           </div>
         </div>

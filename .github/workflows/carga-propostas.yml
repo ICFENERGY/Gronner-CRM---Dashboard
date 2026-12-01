@@ -1,0 +1,46 @@
+name: carga-propostas
+
+# Carga completa diária das propostas (PreProposta) do Groner no banco do painel.
+# Antes era um cron da Vercel (/api/sync/groner/completa/propostas), que não cabe na função: o Groner devolve 20
+# propostas por página (3,7 mil = ~190 leituras) e limita integrações a 120 leituras por minuto, então a carga leva
+# vários minutos e a função de 60 s caía com HTTP 429/504 (última carga boa pela Vercel: 17/11/2026).
+# Aqui roda sem limite de tempo, 1 leitura por vez com 0,7 s de pausa (~80/min), deixando folga para o tick.
+# Horário: 04:00 UTC = 01:00 em Brasília, longe dos crons da Vercel (06:10 a 06:50 UTC) e do sync-base (09 UTC).
+# Também pode ser disparado à mão (Actions > carga-propostas > Run workflow). Seguro repetir: só grava o que mudou.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
+
+concurrency:
+  group: carga-propostas
+  cancel-in-progress: false
+
+jobs:
+  propostas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_SCHEMA: groner_painel
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      GRONER_TENANT: ${{ secrets.GRONER_TENANT }}
+      GRONER_TOKEN: ${{ secrets.GRONER_TOKEN }}
+      CARGA_SEM_DETALHE: '1'
+      CARGA_CONCORRENCIA: '1'
+      CARGA_PAUSA_MS: '700'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Recarregar as propostas
+        run: |
+          # Um 429 do Groner para a carga na hora (nada é publicado pela metade): espera o limite zerar e tenta de novo.
+          node scripts/carga-completa.mjs propostas && exit 0
+          echo "Primeira tentativa falhou; nova tentativa em 2 minutos"
+          sleep 120
+          node scripts/carga-completa.mjs propostas
+      - name: Conferir as contagens no banco
+        run: node scripts/conferir-db.mjs

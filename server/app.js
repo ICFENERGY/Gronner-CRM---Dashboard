@@ -22,6 +22,12 @@ import { getSyncStatuses, loadSyncedEntity } from './syncStore.js'
 
 const app = express()
 const TTL_MS = 10 * 60 * 1000
+/**
+ * Dados lidos da base sincronizada (e o resumo feito com eles): validade curta. Na Vercel cada instância tem a própria
+ * memória e a sincronização só limpa a da instância que a executou; com 10 min as outras mostravam números antigos.
+ * A releitura é barata: o store só baixa tudo de novo quando a versão da carga muda.
+ */
+const TTL_SINCRONIZADO_MS = 2 * 60 * 1000
 
 /**
  * O Groner às vezes decora o nome do funil com emojis/espaços extras
@@ -202,7 +208,7 @@ async function preferirSincronizado(entity, fallback) {
 }
 
 export function loadProjetosDados() {
-  return cached('projetos-dados', TTL_MS, async () => {
+  return cached('projetos-dados', TTL_SINCRONIZADO_MS, async () => {
     const dados = await preferirSincronizado('projetos', async () => {
       const raw = await loadProjetosBrutos()
       const items = stripSensitive(raw.items.map((item) => mapProjeto(item, dealsEnriquecido)))
@@ -216,7 +222,7 @@ export function loadProjetosDados() {
 }
 
 export function loadVendasDados() {
-  return cached('vendas-dados', TTL_MS, () => preferirSincronizado('vendas', async () => {
+  return cached('vendas-dados', TTL_SINCRONIZADO_MS, () => preferirSincronizado('vendas', async () => {
     const raw = await loadVendasBrutas()
     const items = stripSensitive(raw.items.map((item) => mapVenda(item, salesEnriquecido)))
     return { items, totalItems: raw.totalItems }
@@ -224,7 +230,7 @@ export function loadVendasDados() {
 }
 
 export function loadPropostasDados() {
-  return cached('propostas-dados', TTL_MS, () => preferirSincronizado('propostas', async () => {
+  return cached('propostas-dados', TTL_SINCRONIZADO_MS, () => preferirSincronizado('propostas', async () => {
     const raw = await loadPropostasBrutas()
     const items = stripSensitive(raw.items.map(mapProposta))
     return { items, totalItems: raw.totalItems }
@@ -232,7 +238,7 @@ export function loadPropostasDados() {
 }
 
 export function loadTarefasDados() {
-  return cached('tarefas-dados', TTL_MS, () => preferirSincronizado('tarefas', async () => {
+  return cached('tarefas-dados', TTL_SINCRONIZADO_MS, () => preferirSincronizado('tarefas', async () => {
     const raw = await loadTarefasBrutas()
     const items = stripSensitive(raw.items.map(mapTarefa))
     return { items, totalItems: raw.totalItems }
@@ -297,7 +303,7 @@ app.get('/api/summary', async (req, res) => {
       ].forEach(invalidate)
     }
 
-    const summary = await cached('summary', TTL_MS, async () => {
+    const summary = await cached('summary', TTL_SINCRONIZADO_MS, async () => {
       const [leadsPage, vendasAll, propostasAll, projetosAll] = await Promise.all([
         gronerGet('Lead', { pageNumber: 1, pageSize: 1 }),
         loadVendasDados(),

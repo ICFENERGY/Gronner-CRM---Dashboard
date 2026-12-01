@@ -76,7 +76,7 @@ jobs:
           sleep 5
           # 2) Vendas: lista completa e, só das vendas novas, o detalhe que liga a venda ao card do Groner.
           # As propostas (3,7 mil registros) NÃO entram aqui: a carga completa passa dos 60 s da função da Vercel
-          # (deu HTTP 504 no teste). Elas já são atualizadas uma vez por dia pelo cron da Vercel (vercel.json).
+          # (deu HTTP 504 no teste). Elas são atualizadas uma vez por dia pelo workflow carga-propostas.
           chamar "vendas" "completa/vendas"
 
           if [ "$falhou" != "0" ]; then

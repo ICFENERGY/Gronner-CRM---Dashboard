@@ -307,6 +307,36 @@ body {
   .eng-exec-table th { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--color-fg-muted); }
   .eng-exec-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .eng-exec-table tr:hover td { background: var(--color-bg); }
+  /* Extrato de vendas */
+  .es-extrato-ajuda { margin: -4px 0 10px; font-size: 12px; line-height: 1.45; color: var(--color-fg-muted); }
+  .es-extrato-wrap { max-height: 600px; overflow: auto; }
+  .es-extrato thead th { position: sticky; top: 0; z-index: 1; background: var(--icf-inset, var(--color-bg)); }
+  .es-extrato tfoot td { position: sticky; bottom: 0; font-weight: 700; border-bottom: 0; border-top: 2px solid var(--color-border-line); background: var(--icf-inset, var(--color-bg)); }
+  .es-ordem { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+  .es-ordem::after { content: '↕'; opacity: .35; }
+  .es-ordem:focus-visible, .es-status:focus-visible, .es-mais:focus-visible { outline: 2px solid var(--icf-brand, currentColor); outline-offset: 2px; border-radius: 4px; }
+  th[aria-sort="ascending"] .es-ordem::after { content: '↑'; opacity: 1; }
+  th[aria-sort="descending"] .es-ordem::after { content: '↓'; opacity: 1; }
+  .es-extrato td { vertical-align: middle; }
+  .es-extrato td.es-cliente { white-space: normal; min-width: 200px; }
+  .es-cliente-nome { font-weight: 650; color: var(--color-fg); }
+  .es-sub { display: block; margin-top: 1px; font-size: 11px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .es-status { all: unset; cursor: pointer; display: inline-flex; flex-direction: column; gap: 1px; padding: 3px 9px; border-left: 3px solid var(--es-cor); border-radius: 4px; background: color-mix(in srgb, var(--es-cor) 12%, transparent); }
+  .es-status:hover { background: color-mix(in srgb, var(--es-cor) 24%, transparent); }
+  .es-status b { font-size: 11.5px; font-weight: 700; color: var(--color-fg); }
+  .es-status span { font-size: 11px; color: var(--color-fg-muted); }
+  .es-mais { margin-left: 8px; font-size: 11px; color: var(--color-fg-muted); text-decoration: underline dotted; cursor: help; }
+  .es-sem { color: var(--color-fg-muted); }
+  .es-agrupar { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-fg-muted); cursor: pointer; }
+  .es-agrupar input { accent-color: var(--icf-brand, currentColor); }
+  .es-extrato tr.es-grupo td { padding: 0; background: color-mix(in srgb, var(--color-fg) 5%, transparent); }
+  .es-grupo-btn { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-size: 12.5px; }
+  .es-grupo-btn:focus-visible { outline: 2px solid var(--icf-brand, currentColor); outline-offset: -2px; }
+  .es-grupo-btn::before { content: '▾'; width: 12px; color: var(--color-fg-muted); }
+  .es-grupo-btn[aria-expanded="false"]::before { content: '▸'; }
+  .es-grupo-btn b { font-weight: 700; color: var(--color-fg); }
+  .es-grupo-btn span { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .es-grupo-btn .es-grupo-total { margin-left: auto; color: var(--color-fg); font-weight: 650; }
   .eng-pct-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 650; font-size: 11.5px; }
   .eng-pct-pill--low { background: color-mix(in srgb, var(--eng-green) 18%, transparent); color: var(--eng-green); }
   .eng-pct-pill--mid { background: color-mix(in srgb, var(--eng-orange) 18%, transparent); color: var(--eng-orange); }
@@ -801,9 +831,18 @@ body {
             <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
           </select>
         </label>
+        <label class="eng-field" title="Funil em que o card da venda está hoje no Groner">
+          <span>Status</span>
+          <select id="es-f-funil"><option value="">Todos</option></select>
+        </label>
         <label class="eng-field">
           <span>Vendedor</span>
           <select id="es-f-vendedor"><option value="">Todos</option></select>
+        </label>
+        <label class="eng-field">
+          <span>Cliente</span>
+          <input id="es-f-cliente" type="search" list="es-clientes" placeholder="Todos" title="Digite parte do nome do cliente" autocomplete="off">
+          <datalist id="es-clientes"></datalist>
         </label>
         <button id="es-clear" class="eng-clear-btn" type="button">Limpar filtros</button>
         <button id="es-meta-toggle" class="eng-clear-btn eng-meta-toggle-btn" type="button">Cadastrar Meta por Vendedor</button>
@@ -941,25 +980,27 @@ body {
 
     <section class="eng-panel">
       <div class="eng-panel-head">
-        <h2>Extrato</h2>
+        <h2>Extrato geral</h2>
         <span class="eng-panel-note" id="eng-sales-extrato-note"></span>
+        <label class="es-agrupar"><input type="checkbox" id="es-agrupar" checked> Agrupar por vendedor</label>
       </div>
-      <div class="eng-exec-table-wrap">
-        <table class="eng-exec-table" id="eng-sales-extrato-table" data-source="sales" data-row-key="codigo">
+      <p class="es-extrato-ajuda">Uma linha por venda, já com os filtros acima. <b>Status</b> é onde o card da venda está hoje no Groner (funil e etapa).
+        Clique no título de uma coluna para ordenar, no status para ver só as vendas daquele funil e no nome do vendedor para abrir ou fechar o grupo.</p>
+      <div class="eng-exec-table-wrap es-extrato-wrap">
+        <table class="eng-exec-table es-extrato" id="eng-sales-extrato-table">
           <thead>
             <tr>
-              <th data-field="codigo">Código Sales</th>
-              <th data-field="idNegocio">ID do Card (Groner)</th>
-              <th data-field="vendedor">Vendedor</th>
-              <th data-field="tipoNegocio">Tipo de Negócio</th>
-              <th data-field="nome">Nome</th>
-              <th data-field="cidade">Cidade</th>
-              <th data-field="uf">UF</th>
-              <th data-field="dataVenda">Data da venda</th>
-              <th data-field="valorTotal">Valor total</th>
+              <th data-ordem="data"><button type="button" class="es-ordem">Data da venda</button></th>
+              <th data-ordem="cliente"><button type="button" class="es-ordem">Cliente</button></th>
+              <th data-ordem="vendedor"><button type="button" class="es-ordem">Vendedor</button></th>
+              <th data-ordem="status"><button type="button" class="es-ordem">Status (funil atual)</button></th>
+              <th data-ordem="tipo"><button type="button" class="es-ordem">Tipo</button></th>
+              <th data-ordem="local"><button type="button" class="es-ordem">Cidade / UF</button></th>
+              <th data-ordem="valor" class="num"><button type="button" class="es-ordem">Valor</button></th>
             </tr>
           </thead>
           <tbody id="eng-sales-extrato-tbody"></tbody>
+          <tfoot id="eng-sales-extrato-tfoot"></tfoot>
         </table>
       </div>
     </section>
@@ -2223,6 +2264,31 @@ body {
     const vendedores = Array.from(new Set(salesRows.map(r => r.vendedor).filter(Boolean))).sort((a, b) => String(a).localeCompare(String(b)));
     vendedorSel.innerHTML = '<option value="">Todos</option>' + vendedores.map(v => `<option value="${escAttr(v)}">${escHtml(v)}</option>`).join('');
     if (vendedores.includes(prevVendedor)) vendedorSel.value = prevVendedor;
+
+    // Cliente: campo de busca com sugestões (nome da venda). Funil atual: onde o card da venda está hoje no Groner.
+    const clientes = Array.from(new Set(salesRows.map(r => r.nome).filter(Boolean))).sort((a, b) => String(a).localeCompare(String(b), 'pt-BR'));
+    document.getElementById('es-clientes').innerHTML = clientes.map(c => `<option value="${escAttr(c)}"></option>`).join('');
+
+    const funilSel = document.getElementById('es-f-funil');
+    const prevFunil = funilSel.value;
+    const funis = Array.from(new Set(salesRows.map(r => r.funilAtual).filter(Boolean))).sort(ordemFunil);
+    const semCard = salesRows.some(r => !r.funilAtual);
+    funilSel.innerHTML = '<option value="">Todos</option>' + funis.map(f => `<option value="${escAttr(f)}">${escHtml(f)}</option>`).join('')
+      + (semCard ? `<option value="${ES_SEM_FUNIL}">Sem card no Groner</option>` : '');
+    if (funis.includes(prevFunil) || prevFunil === ES_SEM_FUNIL) funilSel.value = prevFunil;
+  }
+
+  const ES_SEM_FUNIL = '__sem_funil__';
+  const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const numeroDoFunil = f => { const m = /^\s*(\d{1,2})\s*\./.exec(String(f || '')); return m ? Number(m[1]) : 99; };
+  const ordemFunil = (a, b) => numeroDoFunil(a) - numeroDoFunil(b) || String(a).localeCompare(String(b), 'pt-BR');
+  // "**B2C_Residencial" vira "B2C Residencial".
+  const tipoLegivel = t => String(t || '').replace(/^\*+/, '').replace(/_+/g, ' ').trim();
+  // Cor do status pelo grupo do funil (mesmas cores do gráfico "Cards por grupo de funil"); Perdas em vermelho.
+  function corDoFunil(f) {
+    if (/^\s*22\./.test(String(f || ''))) return 'var(--eng-red)';
+    const g = FUNIL_GRUPOS.find(x => x.nome === funilGrupo(f));
+    return g ? g.cor : 'var(--cat-outros)';
   }
 
   function currentSalesFilters() {
@@ -2230,12 +2296,14 @@ body {
     return {
       ano: v('es-f-ano'),
       mes: v('es-f-mes'),
-      vendedor: v('es-f-vendedor')
+      vendedor: v('es-f-vendedor'),
+      cliente: v('es-f-cliente').trim(),
+      funil: v('es-f-funil')
     };
   }
 
   function hasAnySalesFilter(f) {
-    return !!(f.ano || f.mes || f.vendedor);
+    return !!(f.ano || f.mes || f.vendedor || f.cliente || f.funil);
   }
 
   function salesFilteredRows() {
@@ -2244,6 +2312,9 @@ body {
       if (f.ano && String(r.ano || '') !== f.ano) return false;
       if (f.mes && String(r.mes || '') !== f.mes) return false;
       if (f.vendedor && r.vendedor !== f.vendedor) return false;
+      // Cliente: parte do nome, sem diferenciar acento nem maiúscula ("joao" acha "João da Silva").
+      if (f.cliente && !semAcento(r.nome).includes(semAcento(f.cliente))) return false;
+      if (f.funil === ES_SEM_FUNIL ? !!r.funilAtual : (f.funil && r.funilAtual !== f.funil)) return false;
       return true;
     });
   }
@@ -2350,23 +2421,86 @@ body {
     `).join('');
   }
 
+  // Ordenação do Extrato: começa pela venda mais recente; clicar no título da coluna alterna crescente/decrescente.
+  const esOrdem = { campo: 'data', dir: 'desc' };
+  // Agrupamento por vendedor (como o "Extrato Geral" do modelo): grupos fechados ficam guardados enquanto a página está aberta.
+  const esFechados = new Set();
+  const ES_CHAVE = {
+    data: r => r._time || 0,
+    cliente: r => semAcento(r.nome),
+    vendedor: r => semAcento(r.vendedor),
+    status: r => r.funilAtual ? String(numeroDoFunil(r.funilAtual)).padStart(2, '0') + semAcento(r.funilAtual) + '|' + semAcento(r.etapaAtual) : '~',
+    tipo: r => semAcento(tipoLegivel(r.tipoNegocio)),
+    local: r => semAcento(r.cidade) + '|' + (r.uf || ''),
+    valor: r => r.valorTotal || 0
+  };
+
+  function statusDaVenda(r) {
+    if (!r.funilAtual) return '<span class="es-sem">Sem card no Groner</span>';
+    const outros = (r.funis || []).filter(f => f.funil !== r.funilAtual);
+    const lista = (r.funis || []).map(f => f.funil + ' › ' + f.etapa);
+    const mais = outros.length
+      ? `<span class="es-mais" tabindex="0" aria-label="${escAttr('Também está em: ' + outros.map(f => f.funil + ' › ' + f.etapa).join('; '))}"
+           data-tip="${escAttr('<strong>Funis em que o card está</strong><br>' + lista.map(escHtml).join('<br>'))}">+${outros.length} funi${outros.length === 1 ? 'l' : 's'}</span>`
+      : '';
+    return `<button type="button" class="es-status" style="--es-cor:${corDoFunil(r.funilAtual)}" data-funil="${escAttr(r.funilAtual)}"
+              title="Ver só as vendas em ${escAttr(r.funilAtual)}"><b>${escHtml(r.funilAtual)}</b><span>${escHtml(r.etapaAtual || '—')}</span></button>${mais}`;
+  }
+
   function drawSalesExtratoTable(rows) {
-    const sorted = rows.slice().sort((a, b) => (b._time || 0) - (a._time || 0));
-    document.getElementById('eng-sales-extrato-note').textContent = `${sorted.length.toLocaleString('pt-BR')} negócio(s).`;
+    const chave = ES_CHAVE[esOrdem.campo] || ES_CHAVE.data;
+    const sinal = esOrdem.dir === 'asc' ? 1 : -1;
+    const sorted = rows.slice().sort((a, b) => {
+      const x = chave(a), y = chave(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * sinal || (b._time || 0) - (a._time || 0);
+    });
+    document.querySelectorAll('#eng-sales-extrato-table th[data-ordem]').forEach(th => {
+      th.setAttribute('aria-sort', th.dataset.ordem === esOrdem.campo ? (esOrdem.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    });
+    const total = sorted.reduce((s, r) => s + (r.valorTotal || 0), 0);
+    document.getElementById('eng-sales-extrato-note').textContent = `${sorted.length.toLocaleString('pt-BR')} venda(s) · ${BRL.format(total)}`;
     const tbody = document.getElementById('eng-sales-extrato-tbody');
-    tbody.innerHTML = sorted.map(r => `
-      <tr data-key="${escAttr(r.codigo)}">
-        <td>${escHtml(r.codigo)}</td>
-        <td>${r.idNegocio ? '#' + escHtml(r.idNegocio) : '—'}</td>
-        <td>${escHtml(r.vendedor || '—')}</td>
-        <td>${escHtml(r.tipoNegocio || '—')}</td>
-        <td>${escHtml(r.nome || '—')}</td>
-        <td>${escHtml(r.cidade || '—')}</td>
-        <td>${escHtml(r.uf || '—')}</td>
+    const linha = r => `
+      <tr>
         <td>${r._time ? fmtDate(r._time) : '—'}</td>
+        <td class="es-cliente"><span class="es-cliente-nome">${escHtml(r.nome || '—')}</span>
+          <span class="es-sub">Venda nº ${escHtml(r.codigo)}${r.idNegocio ? ' · Card ' + escHtml(r.idNegocio) : ''}</span></td>
+        <td>${escHtml(r.vendedor || '—')}</td>
+        <td>${statusDaVenda(r)}</td>
+        <td>${escHtml(tipoLegivel(r.tipoNegocio) || '—')}</td>
+        <td>${escHtml(r.cidade || '—')}${r.uf ? ' / ' + escHtml(r.uf) : ''}</td>
         <td class="num">${BRL.format(r.valorTotal || 0)}</td>
       </tr>
-    `).join('');
+    `;
+    let html;
+    if (!sorted.length) {
+      html = '<tr><td colspan="7" class="es-sem">Nenhuma venda com os filtros escolhidos.</td></tr>';
+    } else if (document.getElementById('es-agrupar').checked) {
+      // Grupos por vendedor, do maior valor vendido para o menor; dentro do grupo vale a ordenação da coluna.
+      const grupos = new Map();
+      sorted.forEach(r => {
+        const k = r.vendedor || 'Sem vendedor';
+        if (!grupos.has(k)) grupos.set(k, { nome: k, linhas: [], total: 0 });
+        const g = grupos.get(k);
+        g.linhas.push(r); g.total += r.valorTotal || 0;
+      });
+      html = Array.from(grupos.values()).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR')).map(g => {
+        const aberto = !esFechados.has(g.nome);
+        return `<tr class="es-grupo"><td colspan="7"><button type="button" class="es-grupo-btn" data-grupo="${escAttr(g.nome)}" aria-expanded="${aberto}">
+            <b>${escHtml(g.nome)}</b><span>${g.linhas.length.toLocaleString('pt-BR')} venda(s)</span><span class="es-grupo-total">${BRL.format(g.total)}</span></button></td></tr>`
+          + (aberto ? g.linhas.map(linha).join('') : '');
+      }).join('');
+    } else {
+      html = sorted.map(linha).join('');
+    }
+    tbody.innerHTML = html;
+    document.getElementById('eng-sales-extrato-tfoot').innerHTML = sorted.length
+      ? `<tr><td colspan="6">Total · ${sorted.length.toLocaleString('pt-BR')} venda(s)</td><td class="num">${BRL.format(total)}</td></tr>`
+      : '';
+    tbody.querySelectorAll('.es-mais').forEach(el => {
+      el.addEventListener('mousemove', e => showTooltip(e, el.dataset.tip));
+      el.addEventListener('mouseleave', hideTooltip);
+    });
   }
 
   // ---- Mapa de vendas por região (contorno das UFs igual ao do mapa do SolarZ) ----
@@ -2451,12 +2585,43 @@ body {
   function setupSalesFilters() {
     if (salesFiltersWired) return;
     salesFiltersWired = true;
-    ['es-f-ano', 'es-f-mes', 'es-f-vendedor'].forEach(id =>
+    ['es-f-ano', 'es-f-mes', 'es-f-vendedor', 'es-f-funil'].forEach(id =>
       document.getElementById(id).addEventListener('change', drawSalesView));
+    // Cliente filtra enquanto digita (com uma pausa curta para não redesenhar a cada tecla).
+    let esEspera = null;
+    document.getElementById('es-f-cliente').addEventListener('input', () => {
+      clearTimeout(esEspera);
+      esEspera = setTimeout(drawSalesView, 200);
+    });
     document.getElementById('es-clear').addEventListener('click', () => {
-      ['es-f-ano', 'es-f-mes', 'es-f-vendedor'].forEach(id => document.getElementById(id).value = '');
+      ['es-f-ano', 'es-f-mes', 'es-f-vendedor', 'es-f-cliente', 'es-f-funil'].forEach(id => document.getElementById(id).value = '');
       drawSalesView();
     });
+    // Extrato: ordenar pelo título da coluna; clicar no status filtra pelo funil.
+    document.querySelector('#eng-sales-extrato-table thead').addEventListener('click', e => {
+      const th = e.target.closest('th[data-ordem]');
+      if (!th) return;
+      const campo = th.dataset.ordem;
+      esOrdem.dir = esOrdem.campo === campo ? (esOrdem.dir === 'asc' ? 'desc' : 'asc') : (campo === 'data' || campo === 'valor' ? 'desc' : 'asc');
+      esOrdem.campo = campo;
+      drawSalesExtratoTable(salesFilteredRows());
+    });
+    document.getElementById('eng-sales-extrato-tbody').addEventListener('click', e => {
+      const g = e.target.closest('.es-grupo-btn');
+      if (g) {
+        const nome = g.dataset.grupo;
+        if (esFechados.has(nome)) esFechados.delete(nome); else esFechados.add(nome);
+        drawSalesExtratoTable(salesFilteredRows());
+        const de_novo = document.querySelector(`.es-grupo-btn[data-grupo="${CSS.escape(nome)}"]`);
+        if (de_novo) de_novo.focus();
+        return;
+      }
+      const b = e.target.closest('.es-status');
+      if (!b) return;
+      document.getElementById('es-f-funil').value = b.dataset.funil;
+      drawSalesView();
+    });
+    document.getElementById('es-agrupar').addEventListener('change', () => drawSalesExtratoTable(salesFilteredRows()));
   }
 
   function setupSales() {
