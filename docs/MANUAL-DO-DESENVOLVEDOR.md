@@ -181,8 +181,9 @@ groner-mcp/
 
 | Rotina | Onde está | Quando (Brasília) | O que faz |
 |---|---|---|---|
-| **sync-base** | `.github/workflows/sync-base.yml` | 06:00, 09:00, 12:00, 15:00, 19:00 | Chama o tick de projetos e a carga completa de vendas. É "a atualização da base" que a faixa do painel mostra. |
-| **sync-tick** | `.github/workflows/sync-tick.yml` | agendado a cada 5 min (o GitHub executa bem menos) | Chama `/api/sync/groner/projetos/tick`: só os cards que mudaram + um pouco da Pieta. |
+| **Agendamento no banco (pg_cron)** | Supabase, tarefas `painel-base-*`; configurado por `scripts/configurar-agendamento-supabase.mjs` | 06:00, 09:00, 12:00, 15:00, 19:00 (no minuto exato) | **É "a atualização da base"** que a faixa do painel mostra. hh:00 tick de projetos; hh:02 carga completa de vendas; hh:04 segundo tick (termina o que ficou pendente). |
+| sync-base (reserva) | `.github/workflows/sync-base.yml` | mesmos horários, quando o GitHub dispara | Mesmas chamadas. Ficou só como reserva: o agendador do GitHub atrasa e às vezes não dispara. Rodar de novo não faz mal (só grava o que mudou). |
+| sync-tick | `.github/workflows/sync-tick.yml` | agendado a cada 5 min (o GitHub executa bem menos) | Chama `/api/sync/groner/projetos/tick`: só os cards que mudaram + um pouco da Pieta. |
 | **carga-propostas** | `.github/workflows/carga-propostas.yml` | 01:00 | Carga completa das propostas (~3,8 mil, leva ~6 min). |
 | Vercel Cron — tarefas | `vercel.json` | 03:20 | `/api/sync/groner/completa/tarefas` |
 | Vercel Cron — vendas | `vercel.json` | 03:30 | `/api/sync/groner/completa/vendas` |
@@ -194,8 +195,24 @@ groner-mcp/
 | carga-supabase | workflow, **manual** | só em reinstalação | Cria schema/tabelas e recarrega tudo do zero. |
 
 > Os horários dos crons da Vercel estão em UTC no `vercel.json` (ex.: `20 6 * * *` = 03:20 em Brasília).
-> O GitHub atrasa agendamentos (às vezes mais de 1 hora). Por isso o `sync-base` dispara 1 h antes e espera o minuto
-> certo — veja o comentário no topo do arquivo.
+> O agendador do GitHub atrasa (às vezes mais de 1 hora) e às vezes nem dispara: em 01/12/2026 as atualizações das
+> 09:00 e 12:00 não rodaram e o tick de 5 em 5 minutos rodou 3 vezes em 24 h. Por isso a atualização da base passou
+> para o **pg_cron do Supabase** (logo abaixo). A carga de propostas ainda depende do GitHub (é um script, não cabe
+> numa chamada de 60 s); se ela não rodar, dispare à mão (seção 13.1).
+
+#### Agendamento no banco (pg_cron + pg_net + Vault)
+
+- **pg_cron** dispara nos horários; **pg_net** faz a chamada HTTP (assíncrona) para a rota do painel; a chave
+  `GRONER_SYNC_TOKEN` fica criptografada no **Vault** do Supabase (segredo `groner_sync_token`).
+- A função `groner_painel.painel_disparar(caminho)` (security definer, sem permissão para `anon`/`authenticated`) lê a
+  chave e faz `POST <painel>/api/sync/groner/<caminho>`.
+- Conferir (só leitura: extensões, tarefas, últimas execuções e respostas HTTP):
+  `node --env-file=.env scripts/configurar-agendamento-supabase.mjs --conferir`
+- Aplicar / atualizar (idempotente; rode de novo depois de trocar a chave na Vercel): sem argumento.
+  Remover as tarefas: `--remover`.
+- Mudar horários: edite `TAREFAS` no script e rode de novo; mude também `HORAS_ATUALIZACAO`
+  (`src/lib/proximaAtualizacao.ts`) e o `sync-base.yml`.
+- Painel do Supabase: Integrations → Cron mostra as tarefas `painel-base-*` e o histórico de execuções.
 
 ### 4.2 Os dois jeitos de gravar
 
@@ -486,6 +503,7 @@ Todos com `node --env-file=.env scripts/<nome>.mjs`.
 | `importar-farol-historico.mjs`, `completar-farol-sem-premium.mjs` | Sim | Histórico do farol da SolarZ. |
 | `aplicar-sql-supabase.mjs` / `aplicar-sql-neon.mjs` | Sim (estrutura) | Cria/atualiza tabela e funções (idempotente). |
 | `conferir-db.mjs` | Não | Conta registros ativos por entidade. |
+| `configurar-agendamento-supabase.mjs [--conferir \| --remover]` | Sim (agendamento) | Agendamento da atualização da base no pg_cron do Supabase (seção 4.1). `--conferir` só lê. |
 | `gerar-sla-etapas-groner.mjs` | Arquivo local | Atualiza `server/data/sla-etapas.json` com as metas de permanência do Groner. |
 | `build-deals-n8n.mjs`, `gerar-sla-etapas.mjs` | Arquivo local | Utilitários antigos (Deals do n8n, SLA a partir de planilha). |
 
@@ -549,7 +567,7 @@ Padrão das mensagens de commit (veja `git log`): `tipo(área): descrição em p
 
 | Workflow | Disparo | Como roda |
 |---|---|---|
-| `sync-base` | 5x/dia + manual | `curl` nas rotas da Vercel (rápido, ~30 s) |
+| `sync-base` | 5x/dia (reserva do pg_cron, seção 4.1) + manual | `curl` nas rotas da Vercel (rápido, ~30 s) |
 | `sync-tick` | a cada 5 min (pedido) | `curl` no tick |
 | `carga-propostas` | diário 01:00 + manual | `node scripts/carga-completa.mjs propostas` direto no banco |
 | `carga-projetos`, `carga-pieta`, `importar-farol`, `carga-supabase` | manual | scripts direto no banco |
