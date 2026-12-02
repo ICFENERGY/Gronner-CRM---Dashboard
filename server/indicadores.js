@@ -438,7 +438,7 @@ export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}
 }
 
 /**
- * Aba "Funil 04 · Vendas Solar": os cards do funil 04 (todas as etapas) no MESMO formato da lista de vendas
+ * Aba "Funil de Vendas Solar": os cards do funil 04 (todas as etapas) no MESMO formato da lista de vendas
  * (montarSales), para a tela de Vendas ser reaproveitada sem mudança de lógica:
  *   valorTotal = valor da proposta; dataVenda/ano/mes = abertura do card; funilAtual = etapa no funil 04, numerada na
  *   ordem do funil ("01. NOVA OPORTUNIDADE"), para o filtro Status e a coluna Status saírem na ordem certa;

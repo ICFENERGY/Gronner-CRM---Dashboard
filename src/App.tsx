@@ -9,7 +9,7 @@ export type Aba = 'geral' | 'vendas' | 'funil04' | 'usinas' | 'engenharia' | 'pr
 const ABAS: AbaItem[] = [
   { k: 'geral', rotulo: 'Visão Geral' },
   { k: 'vendas', rotulo: 'Vendas' },
-  { k: 'funil04', rotulo: 'Funil 04 · Vendas Solar' },
+  { k: 'funil04', rotulo: 'Funil de Vendas Solar' },
   { k: 'usinas', rotulo: 'Gestão de Usinas' },
   { k: 'engenharia', rotulo: 'Engenharia' },
   { k: 'propostas', rotulo: 'Engenharia · Propostas' },

@@ -10,7 +10,7 @@ const PAGINAS: Record<GrupoFrame, { titulo: string; url: string; hash: string }>
   geral: { titulo: 'Indicadores: visão geral', url: '/indicadores/index.html?embed=1&grupo=geral', hash: '#dash' },
   vendas: { titulo: 'Indicadores de vendas', url: '/indicadores/index.html?embed=1&grupo=vendas', hash: '#sales' },
   // Mesma tela de Vendas, só com os cards do Funil de Vendas Solar (04).
-  funil04: { titulo: 'Funil 04 · Vendas Solar', url: '/indicadores/index.html?embed=1&grupo=funil04', hash: '#sales' },
+  funil04: { titulo: 'Funil de Vendas Solar', url: '/indicadores/index.html?embed=1&grupo=funil04', hash: '#sales' },
   engenharia: { titulo: 'Engenharia: gestão diária', url: '/indicadores/index.html?embed=1&grupo=engenharia', hash: '#gestao' },
   // Controle de propostas por engenheiro e por dia (relatório de propostas do Groner).
   propostas: { titulo: 'Engenharia: propostas', url: '/propostas/index.html?embed=1', hash: '' },
