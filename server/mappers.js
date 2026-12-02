@@ -466,6 +466,15 @@ export function mapProposta(pp) {
     geracaoAnual: sim.geracaoAnual ?? null,
     anoRetornoInvestimento: sim.anoRetornoInvestimento ?? null,
     payBack: sim.payBack ?? null,
+    // Aba Engenharia · Propostas (relatório de propostas): valores e kit da simulação. Sem dado pessoal.
+    valorProduto: sim.valorProduto ?? null,
+    valorServico: sim.valorServico ?? null,
+    valorDokWh: sim.valorDokWh ?? null,
+    inversor: typeof sim.inversor === 'string' ? sim.inversor.trim() || null : null,
+    quantidadeInversores: sim.quantidadeInversores ?? null,
+    placaNome: typeof sim.placaNome === 'string' ? sim.placaNome.trim() || null : null,
+    quantidadePlacas: sim.quantidadePlacas ?? null,
+    modelo: typeof pp.modelo === 'string' ? pp.modelo.trim() || null : null,
   }
 }
 

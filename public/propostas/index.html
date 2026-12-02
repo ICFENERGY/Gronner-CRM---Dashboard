@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{var _q=new URLSearchParams(location.search),_t=_q.get("tema");if(_q.get("embed")==="1"&&(_t==="dark"||_t==="light"))document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
+<title>Engenharia · Propostas · ICF Energy</title>
+<!-- Servida pelo painel em /propostas (aba Engenharia · Propostas). Dados: /api/indicadores/propostas-engenharia (banco do painel,
+     nunca o Groner ao vivo). Modelo: relatório "Propostas" do Power BI (controle de propostas por engenheiro e por dia). -->
+<link rel="stylesheet" href="/ui/icf.css">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
+  html.embed body { padding: 4px 4px 16px; }
+  #pp-root { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .pp-filtros { display: grid; grid-template-columns: 300px repeat(3, minmax(150px, 1fr)) minmax(180px, 1.3fr) auto; gap: 12px; align-items: end;
+    padding: 14px 18px; background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
+  @media (max-width: 1100px) { .pp-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pp-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .pp-campo > span { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--icf-ink-3); }
+  .pp-campo select, .pp-campo input { width: 100%; min-width: 0; height: 36px; padding: 0 10px; font: inherit; font-size: 13px; border-radius: var(--icf-radius-s);
+    border: 1px solid var(--icf-line-strong); background: var(--icf-surface); color: var(--icf-ink); }
+  .pp-campo select:focus, .pp-campo input:focus { outline: none; border-color: var(--icf-brand); box-shadow: 0 0 0 3px var(--icf-brand-soft); }
+  .pp-periodo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
+  .pp-periodo i { font-style: normal; color: var(--icf-ink-3); font-size: 12px; }
+  .pp-botao { height: 36px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; border-radius: var(--icf-radius-s);
+    border: 1px solid var(--icf-line-strong); background: var(--icf-surface); color: var(--icf-ink-2); }
+  .pp-botao:hover { border-color: var(--icf-brand); color: var(--icf-ink); }
+  .pp-resumo { grid-column: 1 / -1; font-size: 12px; color: var(--icf-ink-3); }
+  .pp-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 900px) { .pp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pp-kpi { padding: 14px 16px; background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
+  .pp-kpi b { display: block; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .pp-kpi span { font-size: 12.5px; color: var(--icf-ink-3); }
+  .pp-linha { display: grid; gap: 14px; }
+  .pp-linha--1 { grid-template-columns: 1.35fr 1fr 1fr 1fr 1.2fr; }
+  .pp-linha--2 { grid-template-columns: 1fr 1fr 1fr 1.6fr; }
+  @media (max-width: 1300px) { .pp-linha--1, .pp-linha--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .pp-linha--1, .pp-linha--2 { grid-template-columns: 1fr; } }
+  .pp-card { min-width: 0; display: flex; flex-direction: column; background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); overflow: hidden; }
+  .pp-card > h2 { margin: 0; padding: 8px 12px; background: #1b3550; color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; text-align: center; }
+  .pp-card > .pp-nota { padding: 6px 12px 0; font-size: 11.5px; color: var(--icf-ink-3); }
+  .pp-corpo { padding: 10px 12px 12px; min-height: 0; flex: 1; }
+  .pp-rosca { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .pp-rosca svg { width: 170px; height: 170px; flex: none; }
+  .pp-rosca svg text { font-variant-numeric: tabular-nums; }
+  .pp-legenda { width: 100%; max-height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+  .pp-leg { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 10px 1fr auto; gap: 7px; align-items: center; padding: 2px 4px; border-radius: 4px; }
+  button.pp-leg { cursor: pointer; }
+  button.pp-leg:hover { background: var(--icf-inset); }
+  button.pp-leg:focus-visible { outline: 2px solid var(--icf-brand); }
+  .pp-leg.is-sel { background: var(--icf-brand-soft); }
+  .pp-leg i { width: 10px; height: 10px; border-radius: 50%; }
+  .pp-leg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--icf-ink); }
+  .pp-leg em { font-style: normal; color: var(--icf-ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pp-matriz-wrap { max-height: 300px; overflow: auto; }
+  table.pp-tabela { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .pp-tabela th, .pp-tabela td { padding: 5px 8px; border-bottom: 1px solid var(--icf-line); text-align: left; white-space: nowrap; }
+  .pp-tabela th { position: sticky; top: 0; background: var(--icf-inset); color: var(--icf-ink-3); font-size: 11px; font-weight: 700; letter-spacing: .02em; z-index: 1; }
+  .pp-tabela td.num, .pp-tabela th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pp-tabela tfoot td { position: sticky; bottom: 0; background: var(--icf-inset); font-weight: 700; border-top: 2px solid var(--icf-line-strong); }
+  .pp-tabela td.quebra { white-space: normal; min-width: 160px; }
+  .pp-tabela .zero { color: var(--icf-ine-3, transparent); }
+  .pp-barras svg { width: 100%; height: 290px; display: block; }
+  .pp-barras svg text { font-size: 10px; fill: var(--icf-ink-3); }
+  .pp-barras svg .valor { font-size: 11px; font-weight: 700; fill: var(--icf-ink); }
+  .pp-mapa { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: start; }
+  .pp-mapa svg { width: 100%; height: auto; }
+  .pp-mapa svg path { stroke: var(--icf-surface); stroke-width: 1.2; }
+  .pp-mapa ol { margin: 0; padding: 0; list-style: none; font-size: 12px; display: flex; flex-direction: column; gap: 3px; max-height: 280px; overflow: auto; }
+  .pp-mapa li { display: flex; justify-content: space-between; gap: 6px; padding: 2px 4px; border-radius: 4px; background: var(--icf-inset); }
+  .pp-mapa li b { font-variant-numeric: tabular-nums; }
+  .pp-detalhe-wrap { max-height: 330px; overflow: auto; }
+  .pp-vazio { padding: 24px; text-align: center; color: var(--icf-ink-3); }
+  .pp-dica { position: fixed; pointer-events: none; z-index: 50; padding: 6px 9px; border-radius: 6px; background: #132d46; color: #fff; font-size: 12px; box-shadow: var(--icf-shadow); opacity: 0; transition: opacity .1s; max-width: 340px; }
+</style>
+</head>
+<body>
+<div id="pp-root">
+  <section class="pp-filtros" aria-label="Filtros">
+    <label class="pp-campo"><span>Período (data de cadastro)</span>
+      <span class="pp-periodo"><input type="date" id="pp-de" aria-label="De"><i>até</i><input type="date" id="pp-ate" aria-label="Até"></span>
+    </label>
+    <label class="pp-campo" title="Status do card no Groner"><span>Status</span><select id="pp-status"><option value="">Todos</option></select></label>
+    <label class="pp-campo" title="Vendedor responsável pelo card"><span>Vendedor</span><select id="pp-vendedor"><option value="">Todos</option></select></label>
+    <label class="pp-campo" title="Quem criou a proposta no Groner"><span>Engenheiro</span><select id="pp-engenheiro"><option value="">Todos</option></select></label>
+    <label class="pp-campo"><span>Cliente</span><input type="search" id="pp-cliente" list="pp-clientes" placeholder="Todos" title="Digite parte do nome do negócio" autocomplete="off"><datalist id="pp-clientes"></datalist></label>
+    <button type="button" class="pp-botao" id="pp-limpar">Limpar filtros</button>
+    <div class="pp-resumo" id="pp-resumo">Carregando as propostas…</div>
+  </section>
+
+  <section class="pp-kpis" aria-label="Indicadores">
+    <div class="pp-kpi"><b id="pp-k-qtd">—</b><span>Contagem de propostas</span></div>
+    <div class="pp-kpi"><b id="pp-k-kwh">—</b><span>Soma de valor do kWh</span></div>
+    <div class="pp-kpi"><b id="pp-k-produto">—</b><span>Soma de valor do produto</span></div>
+    <div class="pp-kpi"><b id="pp-k-servico">—</b><span>Soma de valor do serviço</span></div>
+    <div class="pp-kpi"><b id="pp-k-total">—</b><span>Soma de valor total</span></div>
+  </section>
+
+  <div class="pp-linha pp-linha--1">
+    <section class="pp-card"><h2>Proposta criada por dia</h2><div class="pp-nota">Propostas criadas em cada dia, por engenheiro (data de cadastro).</div>
+      <div class="pp-corpo pp-matriz-wrap"><table class="pp-tabela" id="pp-matriz"></table></div></section>
+    <section class="pp-card"><h2>Tipo do negócio</h2><div class="pp-corpo pp-rosca" id="pp-tipo"></div></section>
+    <section class="pp-card"><h2>Prop criada por</h2><div class="pp-nota">Clique num nome para filtrar.</div><div class="pp-corpo pp-rosca" id="pp-criador"></div></section>
+    <section class="pp-card"><h2>Vendedor</h2><div class="pp-nota">Clique num nome para filtrar.</div><div class="pp-corpo pp-rosca" id="pp-vend"></div></section>
+    <section class="pp-card"><h2>Qtde propostas por cliente</h2><div class="pp-nota" id="pp-n-cliente"></div><div class="pp-corpo pp-barras" id="pp-clientes-graf"></div></section>
+  </div>
+
+  <div class="pp-linha pp-linha--2">
+    <section class="pp-card"><h2>Cidade</h2><div class="pp-nota" id="pp-n-mapa">Propostas por estado do card.</div><div class="pp-corpo pp-mapa"><svg id="pp-mapa" role="img" aria-label="Mapa do Brasil com as propostas por estado"></svg><ol id="pp-mapa-lista"></ol></div></section>
+    <section class="pp-card"><h2>Modelo inversor</h2><div class="pp-corpo pp-rosca" id="pp-inversor"></div></section>
+    <section class="pp-card"><h2>Modelo placas</h2><div class="pp-nota">Quantidade de placas nas propostas.</div><div class="pp-corpo pp-rosca" id="pp-placas"></div></section>
+    <section class="pp-card"><h2>Visão detalhada</h2><div class="pp-nota" id="pp-n-detalhe"></div>
+      <div class="pp-corpo pp-detalhe-wrap"><table class="pp-tabela" id="pp-detalhe"></table></div></section>
+  </div>
+</div>
+<div class="pp-dica" id="pp-dica" role="tooltip"></div>
+
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  if (q.get('embed') !== '1') return;
+  var html = document.documentElement;
+  html.classList.add('embed');
+  function tema(t) { if (t === 'dark' || t === 'light') html.setAttribute('data-theme', t); }
+  tema(q.get('tema'));
+  window.addEventListener('message', function (e) {
+    if (e.origin === window.location.origin && e.data && e.data.tipo === 'tema') tema(e.data.tema);
+  });
+  // Avisa o painel da altura do conteúdo para a página rolar uma vez só (sem rolagem dupla).
+  var ultima = 0;
+  function medir() {
+    var raiz = document.getElementById('pp-root');
+    if (!raiz) return;
+    var h = Math.ceil(raiz.getBoundingClientRect().height) + 24;
+    if (Math.abs(h - ultima) < 2) return;
+    ultima = h;
+    window.parent.postMessage({ tipo: 'indicadores-altura', altura: h }, window.location.origin);
+  }
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(document.getElementById('pp-root'));
+  window.addEventListener('load', medir);
+  setInterval(medir, 700);
+})();
+</script>
+<script src="/indicadores/mapa-brasil.js"></script>
+<script>
+/*
+ * Aba Engenharia · Propostas: controle das propostas criadas por engenheiro e por dia.
+ * Dados: /api/indicadores/propostas-engenharia (server/propostasEngenharia.js), um item por proposta:
+ *   engenheiro = quem criou a proposta; vendedor/cidade/uf = do card; status = status do card; tipoNegocio exatamente como no Groner.
+ * Todos os filtros valem para a página inteira. Período = data de cadastro da proposta (padrão: o mês atual).
+ */
+(function () {
+  var BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  var NUM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+  var CORES = ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', 'var(--cat-5)', 'var(--cat-6)', 'var(--cat-7)', 'var(--cat-8)'];
+  var dados = [];
+  function el(id) { return document.getElementById(id); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+  function br(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
+  function hoje() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+  function curto(v) { return v >= 1e6 ? NUM.format(v / 1e6) + ' Mi' : v >= 1e3 ? NUM.format(v / 1e3) + ' Mil' : NUM.format(v); }
+  function soma(l, k) { return l.reduce(function (s, r) { return s + (Number(r[k]) || 0); }, 0); }
+  function contar(l, chave, peso) {
+    var m = {};
+    l.forEach(function (r) { var k = chave(r) || '(em branco)'; m[k] = (m[k] || 0) + (peso ? (Number(peso(r)) || 0) : 1); });
+    return Object.keys(m).map(function (k) { return { k: k, v: m[k] }; }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+  }
+
+  // ---- dica (tooltip) ----
+  var dica = el('pp-dica');
+  document.addEventListener('mousemove', function (e) {
+    var a = e.target.closest('[data-dica]');
+    if (!a) { dica.style.opacity = 0; return; }
+    dica.innerHTML = a.getAttribute('data-dica');
+    dica.style.left = Math.min(e.clientX + 14, window.innerWidth - 350) + 'px';
+    dica.style.top = (e.clientY + 14) + 'px';
+    dica.style.opacity = 1;
+  });
+
+  // ---- filtros ----
+  function filtros() {
+    return { de: el('pp-de').value, ate: el('pp-ate').value, status: el('pp-status').value, vendedor: el('pp-vendedor').value, engenheiro: el('pp-engenheiro').value, cliente: el('pp-cliente').value.trim() };
+  }
+  function filtrados() {
+    var f = filtros();
+    return dados.filter(function (r) {
+      if (f.de && (!r.data || r.data < f.de)) return false;
+      if (f.ate && (!r.data || r.data > f.ate)) return false;
+      if (f.status && r.status !== f.status) return false;
+      if (f.vendedor && r.vendedor !== f.vendedor) return false;
+      if (f.engenheiro && r.engenheiro !== f.engenheiro) return false;
+      if (f.cliente && semAcento(r.cliente).indexOf(semAcento(f.cliente)) < 0) return false;
+      return true;
+    });
+  }
+  function preencher(id, valores) {
+    var s = el(id), antes = s.value;
+    s.innerHTML = '<option value="">Todos</option>' + valores.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('');
+    if (valores.indexOf(antes) >= 0) s.value = antes;
+  }
+  function opcoes() {
+    var uni = function (k) { var m = {}; dados.forEach(function (r) { if (r[k]) m[r[k]] = 1; }); return Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }); };
+    preencher('pp-status', uni('status'));
+    preencher('pp-vendedor', uni('vendedor'));
+    preencher('pp-engenheiro', uni('engenheiro'));
+    el('pp-clientes').innerHTML = uni('cliente').map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+  }
+  function periodoPadrao() { var h = hoje(); el('pp-de').value = h.slice(0, 8) + '01'; el('pp-ate').value = h; }
+
+  // ---- rosca ----
+  function rosca(id, itens, opt) {
+    opt = opt || {};
+    var alvo = el(id);
+    if (!itens.length) { alvo.innerHTML = '<p class="pp-vazio">Sem propostas no filtro.</p>'; return; }
+    var max = opt.max || 9;
+    var lista = itens.length > max + 1 ? itens.slice(0, max).concat([{ k: 'Outros (' + (itens.length - max) + ')', v: itens.slice(max).reduce(function (s, x) { return s + x.v; }, 0), outros: true }]) : itens;
+    var total = lista.reduce(function (s, x) { return s + x.v; }, 0);
+    var cor = function (i, x) { return x.outros ? 'var(--cat-outros)' : CORES[i % CORES.length]; };
+    var R = 80, r = 50, cx = 85, cy = 85, ang = -Math.PI / 2, svg = '';
+    lista.forEach(function (x, i) {
+      var a = x.v / total * Math.PI * 2, fim = ang + a;
+      var grande = a > Math.PI ? 1 : 0;
+      var p = function (rad, t) { return (cx + rad * Math.cos(t)).toFixed(2) + ' ' + (cy + rad * Math.sin(t)).toFixed(2); };
+      var d = lista.length === 1
+        ? 'M ' + (cx - R) + ' ' + cy + ' a ' + R + ' ' + R + ' 0 1 0 ' + (2 * R) + ' 0 a ' + R + ' ' + R + ' 0 1 0 ' + (-2 * R) + ' 0 M ' + (cx - r) + ' ' + cy + ' a ' + r + ' ' + r + ' 0 1 1 ' + (2 * r) + ' 0 a ' + r + ' ' + r + ' 0 1 1 ' + (-2 * r) + ' 0'
+        : 'M ' + p(R, ang) + ' A ' + R + ' ' + R + ' 0 ' + grande + ' 1 ' + p(R, fim) + ' L ' + p(r, fim) + ' A ' + r + ' ' + r + ' 0 ' + grande + ' 0 ' + p(r, ang) + ' Z';
+      svg += '<path d="' + d + '" fill="' + cor(i, x) + '" fill-rule="evenodd" data-dica="' + esc('<b>' + esc(x.k) + '</b><br>' + (opt.fmt ? opt.fmt(x.v) : x.v) + ' (' + NUM.format(x.v / total * 100) + '%)') + '"></path>';
+      ang = fim;
+    });
+    svg += '<text x="85" y="82" text-anchor="middle" font-size="20" font-weight="700" fill="var(--icf-ink)">' + (opt.fmt ? opt.fmt(total) : total.toLocaleString('pt-BR')) + '</text>' +
+      '<text x="85" y="100" text-anchor="middle" font-size="10" fill="var(--icf-ink-3)">' + esc(opt.unidade || 'propostas') + '</text>';
+    var sel = opt.filtro ? el(opt.filtro).value : '';
+    alvo.innerHTML = '<svg viewBox="0 0 170 170" role="img" aria-label="' + esc(opt.rotulo || '') + '">' + svg + '</svg>' +
+      '<div class="pp-legenda">' + lista.map(function (x, i) {
+        var tag = opt.filtro && !x.outros && x.k !== '(em branco)' ? 'button type="button" data-filtro="' + opt.filtro + '" data-valor="' + esc(x.k) + '"' : 'div';
+        var fecha = tag.indexOf('button') === 0 ? 'button' : 'div';
+        return '<' + tag + ' class="pp-leg' + (sel && sel === x.k ? ' is-sel' : '') + '" title="' + esc(x.k) + '"><i style="background:' + cor(i, x) + '"></i><span>' + esc(x.k) + '</span><em>' +
+          (opt.fmt ? opt.fmt(x.v) : x.v) + ' (' + NUM.format(x.v / total * 100) + '%)</em></' + fecha + '>';
+      }).join('') + '</div>';
+  }
+
+  // ---- matriz dia x engenheiro ----
+  function matriz(l) {
+    var t = el('pp-matriz');
+    if (!l.length) { t.innerHTML = '<tbody><tr><td class="pp-vazio">Sem propostas no filtro.</td></tr></tbody>'; return; }
+    var engs = contar(l, function (r) { return r.engenheiro; }).map(function (x) { return x.k; });
+    var dias = {};
+    l.forEach(function (r) { var d = r.data || '—'; dias[d] = dias[d] || {}; var e = r.engenheiro || '(em branco)'; dias[d][e] = (dias[d][e] || 0) + 1; });
+    var nomeDia = function (iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+      return new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    };
+    var linhas = Object.keys(dias).sort().reverse();
+    var tot = function (d) { return engs.reduce(function (s, e) { return s + (dias[d][e] || 0); }, 0); };
+    t.innerHTML = '<thead><tr><th>Data de cadastro</th>' + engs.map(function (e) { return '<th class="num">' + esc(e.split(' ')[0]) + '</th>'; }).join('') + '<th class="num">Total</th></tr></thead>' +
+      '<tbody>' + linhas.map(function (d) {
+        return '<tr><td>' + esc(nomeDia(d)) + '</td>' + engs.map(function (e) { var n = dias[d][e] || 0; return '<td class="num"' + (n ? '' : ' style="color:var(--icf-ink-3)"') + '>' + (n || '·') + '</td>'; }).join('') +
+          '<td class="num"><b>' + tot(d) + '</b></td></tr>';
+      }).join('') + '</tbody>' +
+      '<tfoot><tr><td>Total</td>' + engs.map(function (e) { return '<td class="num" title="' + esc(e) + '">' + linhas.reduce(function (s, d) { return s + (dias[d][e] || 0); }, 0) + '</td>'; }).join('') + '<td class="num">' + l.length + '</td></tr></tfoot>';
+    t.querySelectorAll('thead th').forEach(function (th, i) { if (i > 0 && i <= engs.length) th.title = engs[i - 1]; });
+  }
+
+  // ---- barras: propostas por cliente ----
+  function barrasClientes(l) {
+    var itens = contar(l, function (r) { return r.cliente; }).filter(function (x) { return x.k !== '(em branco)'; });
+    var top = itens.slice(0, 15);
+    el('pp-n-cliente').textContent = itens.length ? 'Os ' + top.length + ' negócios com mais propostas (de ' + itens.length + ').' : '';
+    var alvo = el('pp-clientes-graf');
+    if (!top.length) { alvo.innerHTML = '<p class="pp-vazio">Sem propostas no filtro.</p>'; return; }
+    var W = 420, H = 290, base = 190, topo = 20, larg = (W - 30) / top.length, max = top[0].v;
+    var svg = '<line x1="24" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="var(--icf-line-strong)"></line>';
+    top.forEach(function (x, i) {
+      var h = (base - topo) * x.v / max, xx = 28 + i * larg, w = Math.max(6, larg * 0.62);
+      svg += '<rect x="' + xx.toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="var(--cat-1)" data-dica="' + esc('<b>' + esc(x.k) + '</b><br>' + x.v + ' proposta(s)') + '"></rect>' +
+        '<text class="valor" x="' + (xx + w / 2).toFixed(1) + '" y="' + (base - h - 4).toFixed(1) + '" text-anchor="middle">' + x.v + '</text>' +
+        '<text transform="translate(' + (xx + w / 2 + 3).toFixed(1) + ',' + (base + 6) + ') rotate(-70)" text-anchor="end">' + esc(x.k.length > 22 ? x.k.slice(0, 21) + '…' : x.k) + '</text>';
+    });
+    alvo.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Propostas por cliente">' + svg + '</svg>';
+  }
+
+  // ---- mapa por UF ----
+  var UF_NOMES = { AC: 'Acre', AL: 'Alagoas', AM: 'Amazonas', AP: 'Amapá', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MG: 'Minas Gerais', MS: 'Mato Grosso do Sul', MT: 'Mato Grosso', PA: 'Pará', PB: 'Paraíba', PE: 'Pernambuco', PI: 'Piauí', PR: 'Paraná', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RO: 'Rondônia', RR: 'Roraima', RS: 'Rio Grande do Sul', SC: 'Santa Catarina', SE: 'Sergipe', SP: 'São Paulo', TO: 'Tocantins' };
+  function mapa(l) {
+    var m = window.MAPA_BRASIL, svg = el('pp-mapa');
+    if (!m) return;
+    var por = {};
+    l.forEach(function (r) { var u = String(r.uf || '').toUpperCase(); if (UF_NOMES[u]) por[u] = (por[u] || 0) + 1; });
+    var max = Math.max.apply(null, [1].concat(Object.keys(por).map(function (k) { return por[k]; })));
+    var semUf = l.length - Object.keys(por).reduce(function (s, k) { return s + por[k]; }, 0);
+    svg.setAttribute('viewBox', '0 0 ' + m.largura + ' ' + m.altura);
+    svg.innerHTML = m.ufs.map(function (c) {
+      var n = por[c.uf] || 0;
+      var fill = n ? 'color-mix(in srgb, var(--cat-1) ' + Math.round(18 + 82 * Math.sqrt(n / max)) + '%, var(--icf-surface))' : 'var(--icf-inset)';
+      return '<path d="' + c.d + '" fill="' + fill + '" data-dica="' + esc('<b>' + UF_NOMES[c.uf] + '</b><br>' + (n ? n + ' proposta(s)' : 'Sem propostas')) + '"></path>';
+    }).join('');
+    var rank = Object.keys(por).sort(function (a, b) { return por[b] - por[a]; });
+    el('pp-mapa-lista').innerHTML = rank.map(function (u) { return '<li title="' + esc(UF_NOMES[u]) + '"><span>' + u + '</span><b>' + por[u] + '</b></li>'; }).join('');
+    el('pp-n-mapa').textContent = rank.length ? 'Propostas por estado do card' + (semUf ? ' · ' + semUf + ' sem estado no card.' : '.') : 'Sem estado nos cards do filtro.';
+  }
+
+  // ---- visão detalhada ----
+  function detalhe(l) {
+    el('pp-n-detalhe').textContent = l.length.toLocaleString('pt-BR') + ' proposta(s) · ' + BRL.format(soma(l, 'valorTotal'));
+    var t = el('pp-detalhe');
+    if (!l.length) { t.innerHTML = '<tbody><tr><td class="pp-vazio">Sem propostas no filtro.</td></tr></tbody>'; return; }
+    t.innerHTML = '<thead><tr><th>Código</th><th>Data de cadastro</th><th>Engenheiro</th><th>Vendedor</th><th>Nome do negócio</th><th>Tipo do negócio</th><th>Status</th><th class="num">kWp</th><th class="num">Valor total</th></tr></thead><tbody>' +
+      l.map(function (r) {
+        return '<tr><td>' + esc(r.codigo) + '</td><td>' + br(r.data) + '</td><td>' + esc(r.engenheiro || '—') + '</td><td>' + esc(r.vendedor || '—') + '</td>' +
+          '<td class="quebra">' + esc(r.cliente || '—') + (r.cardId ? '<br><small style="color:var(--icf-ink-3)">Card ' + esc(r.cardId) + '</small>' : '') + '</td>' +
+          '<td>' + esc(r.tipoNegocio || '—') + '</td><td>' + esc(r.status || '—') + '</td>' +
+          '<td class="num">' + (r.kwp != null ? NUM.format(r.kwp) : '—') + '</td><td class="num">' + BRL.format(r.valorTotal || 0) + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td colspan="8">Total · ' + l.length.toLocaleString('pt-BR') + ' proposta(s)</td><td class="num">' + BRL.format(soma(l, 'valorTotal')) + '</td></tr></tfoot>';
+  }
+
+  function desenhar() {
+    var l = filtrados(), f = filtros();
+    var algum = f.status || f.vendedor || f.engenheiro || f.cliente;
+    el('pp-resumo').textContent = l.length.toLocaleString('pt-BR') + ' proposta(s) de ' + dados.length.toLocaleString('pt-BR') +
+      (f.de || f.ate ? ' · período ' + (f.de ? br(f.de) : 'início') + ' a ' + (f.ate ? br(f.ate) : 'hoje') : ' · todo o período') + (algum ? ' · com filtros.' : '.') +
+      ' Engenheiro = quem criou a proposta; Vendedor, Cidade e Status vêm do card.';
+    el('pp-k-qtd').textContent = l.length.toLocaleString('pt-BR');
+    el('pp-k-kwh').textContent = NUM.format(soma(l, 'valorKwh'));
+    el('pp-k-produto').textContent = curto(soma(l, 'valorProduto'));
+    el('pp-k-servico').textContent = curto(soma(l, 'valorServico'));
+    el('pp-k-total').textContent = curto(soma(l, 'valorTotal'));
+    matriz(l);
+    // Tipo do negócio exatamente como vem do Groner (com os asteriscos), todas as categorias na legenda.
+    rosca('pp-tipo', contar(l, function (r) { return r.tipoNegocio; }), { max: 50, rotulo: 'Tipo do negócio' });
+    rosca('pp-criador', contar(l, function (r) { return r.engenheiro; }), { filtro: 'pp-engenheiro', rotulo: 'Proposta criada por' });
+    rosca('pp-vend', contar(l, function (r) { return r.vendedor; }), { filtro: 'pp-vendedor', rotulo: 'Vendedor' });
+    barrasClientes(l);
+    mapa(l);
+    rosca('pp-inversor', contar(l, function (r) { return r.inversor; }), { max: 9, rotulo: 'Modelo do inversor' });
+    rosca('pp-placas', contar(l, function (r) { return r.placa; }, function (r) { return r.qtdPlacas; }), { max: 9, rotulo: 'Modelo das placas', unidade: 'placas', fmt: function (v) { return v.toLocaleString('pt-BR'); } });
+    detalhe(l);
+  }
+
+  ['pp-de', 'pp-ate', 'pp-status', 'pp-vendedor', 'pp-engenheiro'].forEach(function (id) { el(id).addEventListener('change', desenhar); });
+  var espera = null;
+  el('pp-cliente').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(desenhar, 200); });
+  el('pp-limpar').addEventListener('click', function () {
+    ['pp-status', 'pp-vendedor', 'pp-engenheiro', 'pp-cliente'].forEach(function (id) { el(id).value = ''; });
+    periodoPadrao();
+    desenhar();
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-filtro]');
+    if (!b) return;
+    var s = el(b.dataset.filtro);
+    s.value = s.value === b.dataset.valor ? '' : b.dataset.valor;
+    desenhar();
+  });
+
+  periodoPadrao();
+  fetch('/api/indicadores/propostas-engenharia', { headers: { accept: 'application/json' } }).then(function (r) {
+    if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ('Erro ' + r.status)); });
+    return r.json();
+  }).then(function (d) {
+    dados = Array.isArray(d) ? d : [];
+    opcoes();
+    desenhar();
+  }, function (e) { el('pp-resumo').textContent = 'Não foi possível carregar as propostas: ' + e.message; });
+})();
+</script>
+</body>
+</html>

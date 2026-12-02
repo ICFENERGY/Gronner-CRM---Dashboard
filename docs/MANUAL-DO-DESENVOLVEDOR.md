@@ -58,6 +58,7 @@ Um **painel web de gestão da ICF Energy** (energia solar) que junta, numa tela 
 | Funil 04 · Vendas Solar | `/#funil04` | Cópia da tela de Vendas só com os cards do Funil de Vendas Solar (04), em todas as etapas: Status = etapa no funil 04 (numerada na ordem do funil), valor = proposta, ano/mês = abertura do card. |
 | Gestão de Usinas | `/#usinas` | Mapa e indicadores das usinas (SolarZ), farol diário. |
 | Engenharia | `/#engenharia` | Gestão diária (cards com problema + ação combinada), Acordos do dia, Colaboradores, Resumo por funil. |
+| Engenharia · Propostas | `/#propostas` | Controle das propostas criadas por engenheiro e por dia (relatório de propostas do Groner): período, status, vendedor, engenheiro, cliente; valores, tipo do negócio, modelo de inversor e placas. |
 | Engenharia - Pieta | `/#pieta` | SLA de atendimento dos chamados da Pieta. |
 
 ---
@@ -160,6 +161,7 @@ groner-mcp/
 │   │   ├── acordos.js      Aba Acordos do dia
 │   │   ├── colaboradores.js Aba Colaboradores
 │   │   └── funil-vendas.js Aba Vendas: indicadores, roscas e extrato do Funil de Vendas
+│   ├── propostas/index.html Aba Engenharia · Propostas (propostas por engenheiro e dia)
 │   └── pieta/index.html    SLA de atendimento da Pieta
 ├── scripts/                Rotinas de linha de comando (rodam local ou no GitHub Actions)
 ├── neon/ supabase/         SQL da tabela única e das funções dashboard_crm_*
@@ -322,6 +324,7 @@ Express em `server/app.js`. Localmente roda em `localhost:3001` (`server/index.j
 |---|---|---|
 | `GET /api/indicadores/cards`, `/eng-resumo`, `/sales` | `indicadoresRoutes.js` + `indicadores.js` | `public/indicadores` (via `shim.js`) |
 | `GET /api/indicadores/funil-vendas` | idem (`montarFunilVendas`) | Funil de Vendas dentro da aba Vendas (`funil-vendas.js`) |
+| `GET /api/indicadores/propostas-engenharia` | idem + `propostasEngenharia.js` | Aba Engenharia · Propostas |
 | `GET /api/indicadores/funil-04` | idem (`montarFunil04`) | Aba Funil 04 · Vendas Solar (cards do funil 04 no formato de `/sales`) |
 | `GET /api/indicadores/status` | idem | Totais, última carga e lacunas de cada lista |
 | `GET/PUT /api/indicadores/metas/:id` | idem | Metas por vendedor (aba Vendas) |
@@ -382,6 +385,7 @@ pensar nisso.
 | Vendas | `…&grupo=vendas` | `sales` (as peças do Funil de Vendas são preenchidas por funil-vendas.js) |
 | Funil 04 · Vendas Solar | `…&grupo=funil04` | `sales` com a fonte trocada para `/api/indicadores/funil-04` (shim.js) e os textos de "venda" trocados por "card" (`modoFunil04` e `MODO_F04` no index.html) |
 | Engenharia | `…&grupo=engenharia` | `gestao` (gestao.js), `acordos` (acordos.js), `colab` (colaboradores.js), `funeng` |
+| Engenharia · Propostas | `/propostas/index.html?embed=1` | página única (`public/propostas/index.html`) |
 | Engenharia - Pieta | `/pieta/index.html?embed=1` | página única |
 
 Por que assim: os painéis de indicadores nasceram como HTMLs autônomos (feitos fora do projeto) e foram trazidos
