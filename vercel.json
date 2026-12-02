@@ -20,6 +20,7 @@
     { "source": "/indicadores", "destination": "/indicadores/index.html" },
     { "source": "/pieta", "destination": "/pieta/index.html" },
     { "source": "/propostas", "destination": "/propostas/index.html" },
+    { "source": "/funil04", "destination": "/funil04/index.html" },
     { "source": "/api/:path*", "destination": "/api" }
   ]
 }

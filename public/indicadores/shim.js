@@ -11,8 +11,6 @@
 (function () {
   var BASE = '/api/indicadores';
   var FONTES = { cards: '/cards', eng_resumo: '/eng-resumo', sales: '/sales' };
-  // Aba "Funil de Vendas Solar": a tela de Vendas é a mesma, mas com os cards do funil 04 no lugar das vendas.
-  try { if (new URLSearchParams(window.location.search).get('grupo') === 'funil04') FONTES.sales = '/funil-04'; } catch (e) { /* sem URLSearchParams */ }
   var estado = {};
   var ouvintes = [];
   var pronto = false;

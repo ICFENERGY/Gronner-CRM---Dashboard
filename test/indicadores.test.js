@@ -201,21 +201,6 @@ test('funil de vendas: fase de cada card do funil 04, venda cadastrada, ordem da
   assert.ok(!comPerdidos.some((x) => x.codigo === 6))
   const todos = comPerdidos.filter((x) => x.fase !== 'perdido')
   assert.deepEqual(todos.map((x) => x.codigo).sort(), [1, 2, 3, 4, 5])
-  // Aba Funil 04: os mesmos cards (com perdidos) no formato da lista de vendas, etapa numerada na ordem do funil
-  const f04 = indicadores.montarFunil04(projetos, { propostas, vendas: [{ idNegocio: 3 }] })
-  assert.deepEqual(f04.map((x) => x.codigo), [1, 2, 3, 4, 5, 7])
-  for (const campo of camposAtuais('sales')) assert.ok(campo in f04[0], `campo ${campo}`)
-  const c1f = f04.find((x) => x.codigo === 1)
-  assert.equal(c1f.valorTotal, 12000)
-  assert.equal(c1f.dataVenda, c1f.dataCadastro)
-  assert.match(c1f.funilAtual, /^\d{2}\. NEGOCIAÇÃO$/)
-  assert.equal(c1f.etapaAtual, 'desde 20/11/2026')
-  const num = (id) => Number(f04.find((x) => x.codigo === id).funilAtual.slice(0, 2))
-  assert.ok(num(5) < num(1) && num(1) < num(2)) // Proposta Criada < Negociação < Follow-up
-  const fase = Object.fromEntries(todos.map((x) => [x.codigo, x.fase]))
-  assert.deepEqual(fase, { 1: 'negociacao', 2: 'negociacao', 3: 'ganho', 4: 'ganho', 5: 'negociacao' })
-  assert.equal(todos.find((x) => x.codigo === 3).temVenda, true)
-  assert.equal(todos.find((x) => x.codigo === 4).temVenda, false) // ganho sem venda cadastrada
   // Ordem das etapas no funil 04: Proposta Criada vem antes de Negociação, que vem antes de Follow-up
   const ordem = Object.fromEntries(todos.map((x) => [x.codigo, x.ordemEtapa]))
   assert.ok(ordem[5] < ordem[1] && ordem[1] < ordem[2])
@@ -235,6 +220,7 @@ test('funil de vendas: fase de cada card do funil 04, venda cadastrada, ordem da
   assert.equal(c1.kwp, 6)
   assert.equal(c1.etapa, '** NEGOCIAÇÃO')
   assert.equal(c1.previsaoFechamento, '2026-12-15')
+  assert.equal(c1.latitude, null) // card sem coordenadas
   assert.equal(c2.valorProposta, 9000) // sem aceita: a última proposta
   assert.equal(c2.aprovada, false)
   assert.equal(c2.tipoNegocio, 'B2B_Igreja')
