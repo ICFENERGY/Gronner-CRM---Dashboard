@@ -86,7 +86,7 @@
     <label class="pp-campo" title="Vendedor responsável pelo card"><span>Vendedor</span><select id="pp-vendedor"><option value="">Todos</option></select></label>
     <label class="pp-campo" title="Quem criou a proposta no Groner"><span>Engenheiro</span><select id="pp-engenheiro"><option value="">Todos</option></select></label>
     <label class="pp-campo"><span>Cliente</span><input type="search" id="pp-cliente" list="pp-clientes" placeholder="Todos" title="Digite parte do nome do negócio" autocomplete="off"><datalist id="pp-clientes"></datalist></label>
-    <label class="pp-campo" title="Número do card (negócio) no Groner; aceita o número inteiro ou o começo dele"><span>Nº do card</span><input type="search" id="pp-card" inputmode="numeric" placeholder="Todos" autocomplete="off"></label>
+    <label class="pp-campo" title="Cards do cliente escolhido (sem cliente: todos). Escolher um card preenche o Cliente."><span>Nº do card</span><select id="pp-card"><option value="">Todos</option></select></label>
     <button type="button" class="pp-botao" id="pp-limpar">Limpar filtros</button>
     <div class="pp-resumo" id="pp-resumo">Carregando as propostas…</div>
   </section>
@@ -183,7 +183,7 @@
 
   // ---- filtros ----
   function filtros() {
-    return { de: el('pp-de').value, ate: el('pp-ate').value, status: el('pp-status').value, vendedor: el('pp-vendedor').value, engenheiro: el('pp-engenheiro').value, cliente: el('pp-cliente').value.trim(), card: el('pp-card').value.replace(/\D/g, '') };
+    return { de: el('pp-de').value, ate: el('pp-ate').value, status: el('pp-status').value, vendedor: el('pp-vendedor').value, engenheiro: el('pp-engenheiro').value, cliente: el('pp-cliente').value.trim(), card: el('pp-card').value };
   }
   function filtrados() {
     var f = filtros();
@@ -194,8 +194,7 @@
       if (f.vendedor && r.vendedor !== f.vendedor) return false;
       if (f.engenheiro && r.engenheiro !== f.engenheiro) return false;
       if (f.cliente && semAcento(r.cliente).indexOf(semAcento(f.cliente)) < 0) return false;
-      // Nº do card: começa com o que foi digitado (67967 acha o 67967; 679 acha todos os 679…).
-      if (f.card && String(r.cardId || '').indexOf(f.card) !== 0) return false;
+      if (f.card && String(r.cardId || '') !== f.card) return false;
       return true;
     });
   }
@@ -204,6 +203,28 @@
     s.innerHTML = '<option value="">Todos</option>' + valores.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('');
     if (valores.indexOf(antes) >= 0) s.value = antes;
   }
+  // ---- Cliente <-> Nº do card ----
+  // Cards com o nome do negócio; com cliente digitado, só os cards desse cliente (nome igual; senão, que contenha o texto).
+  function cardsDoCliente(cliente) {
+    var c = semAcento(cliente), m = {};
+    var exato = c && dados.some(function (r) { return semAcento(r.cliente) === c; });
+    dados.forEach(function (r) {
+      if (!r.cardId) return;
+      var nome = semAcento(r.cliente);
+      if (c && (exato ? nome !== c : nome.indexOf(c) < 0)) return;
+      m[r.cardId] = r.cliente || '';
+    });
+    return Object.keys(m).map(function (id) { return { id: id, cliente: m[id] }; }).sort(function (a, b) { return b.id - a.id; });
+  }
+  function montarMenuCards(autoSelecionar) {
+    var s = el('pp-card'), antes = s.value, lista = cardsDoCliente(el('pp-cliente').value.trim());
+    s.innerHTML = '<option value="">Todos' + (el('pp-cliente').value.trim() ? ' (' + lista.length + ')' : '') + '</option>' +
+      lista.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.id) + ' · ' + esc(c.cliente.length > 40 ? c.cliente.slice(0, 39) + '…' : c.cliente) + '</option>'; }).join('');
+    if (lista.some(function (c) { return c.id === antes; })) s.value = antes;
+    // Cliente com um card só: o card já vem selecionado.
+    else if (autoSelecionar && lista.length === 1 && el('pp-cliente').value.trim()) s.value = lista[0].id;
+  }
+
   function opcoes() {
     var uni = function (k) { var m = {}; dados.forEach(function (r) { if (r[k]) m[r[k]] = 1; }); return Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }); };
     // Status = etapa do card no funil 08, na ordem do funil.
@@ -346,10 +367,20 @@
 
   ['pp-de', 'pp-ate', 'pp-status', 'pp-vendedor', 'pp-engenheiro'].forEach(function (id) { el(id).addEventListener('change', desenhar); });
   var espera = null;
-  el('pp-cliente').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(desenhar, 200); });
-  el('pp-card').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(desenhar, 200); });
+  el('pp-cliente').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(function () { montarMenuCards(true); desenhar(); }, 250); });
+  el('pp-card').addEventListener('change', function () {
+    var id = el('pp-card').value;
+    if (id) {
+      var r = dados.find(function (x) { return String(x.cardId) === id; });
+      if (r && r.cliente) el('pp-cliente').value = r.cliente;
+      montarMenuCards(false);
+      el('pp-card').value = id;
+    }
+    desenhar();
+  });
   el('pp-limpar').addEventListener('click', function () {
     ['pp-status', 'pp-vendedor', 'pp-engenheiro', 'pp-cliente', 'pp-card'].forEach(function (id) { el(id).value = ''; });
+    montarMenuCards(false);
     periodoPadrao();
     desenhar();
   });
@@ -368,6 +399,7 @@
   }).then(function (d) {
     dados = Array.isArray(d) ? d : [];
     opcoes();
+    montarMenuCards(false);
     desenhar();
   }, function (e) { el('pp-resumo').textContent = 'Não foi possível carregar as propostas: ' + e.message; });
 })();
