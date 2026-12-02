@@ -55,7 +55,7 @@ Um **painel web de gestão da ICF Energy** (energia solar) que junta, numa tela 
 |---|---|---|
 | Visão Geral | `/` | Dashboard geral e Visão Executiva por etapa (funis, cards por mês, geografia). |
 | Vendas | `/#vendas` | Vendas fechadas (filtros Ano, Mês, Status, Vendedor, Cliente; indicadores, roscas, mapa, extrato, metas) e, no mesmo padrão, o Funil de Vendas: indicadores Em negociação, Propostas aceitas e Ganhos sem venda, roscas Etapas e Previsão de Fechamento e o Extrato · Funil de Vendas. |
-| Funil de Vendas Solar | `/#funil04` | Cópia da tela de Vendas só com os cards do Funil de Vendas Solar (04), em todas as etapas: Status = etapa no funil 04 (numerada na ordem do funil), valor = proposta, ano/mês = abertura do card. |
+| Funil de Vendas Solar | `/#funil04` | Página própria no layout da página "Funil de Vendas" do Power BI: cards do funil 04 em negociação (e perdidos), com Tipo de projeto, Tipo de Negócio, Status, Negócios por analista, Previsão de Fechamento (rosca e cascata), Cidades (bolhas pela latitude/longitude do card), Cards Abertos por Mês, Calendário de previsão, Tarefas em andamento e Extrato Geral. |
 | Gestão de Usinas | `/#usinas` | Mapa e indicadores das usinas (SolarZ), farol diário. |
 | Engenharia | `/#engenharia` | Gestão diária (cards com problema + ação combinada), Acordos do dia, Colaboradores, Resumo por funil. |
 | Engenharia · Propostas | `/#propostas` | Controle das propostas criadas por engenheiro e por dia (relatório de propostas do Groner): período, status, vendedor, engenheiro, cliente; valores, tipo do negócio, modelo de inversor e placas. |
@@ -161,6 +161,7 @@ groner-mcp/
 │   │   ├── acordos.js      Aba Acordos do dia
 │   │   ├── colaboradores.js Aba Colaboradores
 │   │   └── funil-vendas.js Aba Vendas: indicadores, roscas e extrato do Funil de Vendas
+│   ├── funil04/index.html  Aba Funil de Vendas Solar (layout do Power BI "Funil de Vendas")
 │   ├── propostas/index.html Aba Engenharia · Propostas (propostas por engenheiro e dia)
 │   └── pieta/index.html    SLA de atendimento da Pieta
 ├── scripts/                Rotinas de linha de comando (rodam local ou no GitHub Actions)
@@ -323,9 +324,8 @@ Express em `server/app.js`. Localmente roda em `localhost:3001` (`server/index.j
 | Rota | Arquivo | Usada por |
 |---|---|---|
 | `GET /api/indicadores/cards`, `/eng-resumo`, `/sales` | `indicadoresRoutes.js` + `indicadores.js` | `public/indicadores` (via `shim.js`) |
-| `GET /api/indicadores/funil-vendas` | idem (`montarFunilVendas`) | Funil de Vendas dentro da aba Vendas (`funil-vendas.js`) |
+| `GET /api/indicadores/funil-vendas` | idem (`montarFunilVendas`) | Funil de Vendas dentro da aba Vendas (`funil-vendas.js`) e aba Funil de Vendas Solar (`public/funil04`) |
 | `GET /api/indicadores/propostas-engenharia` | idem + `propostasEngenharia.js` | Aba Engenharia · Propostas |
-| `GET /api/indicadores/funil-04` | idem (`montarFunil04`) | Aba Funil de Vendas Solar (cards do funil 04 no formato de `/sales`) |
 | `GET /api/indicadores/status` | idem | Totais, última carga e lacunas de cada lista |
 | `GET/PUT /api/indicadores/metas/:id` | idem | Metas por vendedor (aba Vendas) |
 | `GET /api/indicadores/engenharia/gestao` | idem + `engenhariaGestao.js` | Gestão diária |
@@ -383,7 +383,7 @@ pensar nisso.
 |---|---|---|
 | Visão Geral | `/indicadores/index.html?embed=1&grupo=geral` | `dash` (Dashboard), `exec` (Visão Executiva) |
 | Vendas | `…&grupo=vendas` | `sales` (as peças do Funil de Vendas são preenchidas por funil-vendas.js) |
-| Funil de Vendas Solar | `…&grupo=funil04` | `sales` com a fonte trocada para `/api/indicadores/funil-04` (shim.js) e os textos de "venda" trocados por "card" (`modoFunil04` e `MODO_F04` no index.html) |
+| Funil de Vendas Solar | `/funil04/index.html?embed=1` | página única (`public/funil04/index.html`), dados de `/api/indicadores/funil-vendas` |
 | Engenharia | `…&grupo=engenharia` | `gestao` (gestao.js), `acordos` (acordos.js), `colab` (colaboradores.js), `funeng` |
 | Engenharia · Propostas | `/propostas/index.html?embed=1` | página única (`public/propostas/index.html`) |
 | Engenharia - Pieta | `/pieta/index.html?embed=1` | página única |

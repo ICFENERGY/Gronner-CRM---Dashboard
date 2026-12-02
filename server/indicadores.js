@@ -431,62 +431,13 @@ export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}
       valorProposta,
       aprovada: Boolean(aceita),
       kwp: numero(escolhida?.kwP),
+      valorKwh: numero(escolhida?.valorDokWh),
+      latitude: numero(p.latitude) || null,
+      longitude: numero(p.longitude) || null,
       qtdPropostas: lista.length || numero(p.qtdPrePropostas) || 0,
     })
   }
   return itens.sort((a, b) => (b.valorProposta - a.valorProposta) || ((a.codigo ?? 0) - (b.codigo ?? 0)))
-}
-
-/**
- * Aba "Funil de Vendas Solar": os cards do funil 04 (todas as etapas) no MESMO formato da lista de vendas
- * (montarSales), para a tela de Vendas ser reaproveitada sem mudança de lógica:
- *   valorTotal = valor da proposta; dataVenda/ano/mes = abertura do card; funilAtual = etapa no funil 04, numerada na
- *   ordem do funil ("01. NOVA OPORTUNIDADE"), para o filtro Status e a coluna Status saírem na ordem certa;
- *   etapaAtual = desde quando o card está na etapa.
- * Vem de montarFunilVendas (mesmas regras de valor e de proposta aceita).
- */
-export function montarFunil04(projetos, opcoes = {}) {
-  const cards = montarFunilVendas(projetos, opcoes)
-  const limpar = (t) => String(t ?? '').replace(/^[\s*]+/, '').replace(/->\s*$/, '').trim()
-  // Número de cada etapa = posição entre as etapas em uso, na ordem do funil 04.
-  const etapas = [...new Map(cards.map((c) => [limpar(c.etapa), c.ordemEtapa ?? 90])).entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
-  const numero = new Map(etapas.map(([nome], i) => [nome, String(i + 1).padStart(2, '0')]))
-  return cards.map((c) => {
-    const etapa = limpar(c.etapa)
-    const desde = c.entradaEtapa ? `desde ${c.entradaEtapa.slice(8, 10)}/${c.entradaEtapa.slice(5, 7)}/${c.entradaEtapa.slice(0, 4)}` : null
-    return {
-      codigo: c.codigo,
-      idNegocio: null,
-      nome: c.nome,
-      vendedor: c.vendedor,
-      tipoNegocio: c.tipoNegocio ?? c.tipoProjeto,
-      tipoVenda: null,
-      statusVenda: null,
-      etapaNegocio: etapa,
-      statusNegocio: null,
-      origemContato: c.origem,
-      cidade: c.cidade,
-      uf: c.uf,
-      cep: null,
-      logradouro: null,
-      valorTotal: c.valorProposta ?? 0,
-      valorEntrada: null,
-      valorFinanciado: null,
-      valorProduto: null,
-      valorPago: null,
-      valorServico: null,
-      dataCadastro: c.dataAbertura,
-      dataVenda: c.dataAbertura,
-      ano: c.ano,
-      mes: c.mes,
-      funilAtual: `${numero.get(etapa)}. ${etapa}`,
-      etapaAtual: desde,
-      funis: [],
-      fase: c.fase,
-      aprovada: c.aprovada,
-      previsaoFechamento: c.previsaoFechamento,
-    }
-  }).sort((a, b) => (a.codigo ?? 0) - (b.codigo ?? 0))
 }
 
 // ─── Metas por vendedor ──────────────────────────────────────────────────────
