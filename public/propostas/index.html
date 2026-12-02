@@ -82,7 +82,7 @@
     <label class="pp-campo"><span>Período (data de cadastro)</span>
       <span class="pp-periodo"><input type="date" id="pp-de" aria-label="De"><i>até</i><input type="date" id="pp-ate" aria-label="Até"></span>
     </label>
-    <label class="pp-campo" title="Status do card no Groner"><span>Status</span><select id="pp-status"><option value="">Todos</option></select></label>
+    <label class="pp-campo" title="Etapa do card no funil 08 (Engenharia Projeto)"><span>Status</span><select id="pp-status"><option value="">Todos</option></select></label>
     <label class="pp-campo" title="Vendedor responsável pelo card"><span>Vendedor</span><select id="pp-vendedor"><option value="">Todos</option></select></label>
     <label class="pp-campo" title="Quem criou a proposta no Groner"><span>Engenheiro</span><select id="pp-engenheiro"><option value="">Todos</option></select></label>
     <label class="pp-campo"><span>Cliente</span><input type="search" id="pp-cliente" list="pp-clientes" placeholder="Todos" title="Digite parte do nome do negócio" autocomplete="off"><datalist id="pp-clientes"></datalist></label>
@@ -147,8 +147,8 @@
 <script>
 /*
  * Aba Engenharia · Propostas: controle das propostas criadas por engenheiro e por dia.
- * Dados: /api/indicadores/propostas-engenharia (server/propostasEngenharia.js), um item por proposta:
- *   engenheiro = quem criou a proposta; vendedor/cidade/uf = do card; status = status do card; tipoNegocio exatamente como no Groner.
+ * Dados: /api/indicadores/propostas-engenharia (server/propostasEngenharia.js), um item por proposta, SÓ de cards no funil 08:
+ *   engenheiro = quem criou a proposta; vendedor/cidade/uf = do card; status = etapa do card no funil 08; tipoNegocio exatamente como no Groner.
  * Todos os filtros valem para a página inteira. Período = data de cadastro da proposta (padrão: o mês atual).
  */
 (function () {
@@ -203,7 +203,9 @@
   }
   function opcoes() {
     var uni = function (k) { var m = {}; dados.forEach(function (r) { if (r[k]) m[r[k]] = 1; }); return Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }); };
-    preencher('pp-status', uni('status'));
+    // Status = etapa do card no funil 08, na ordem do funil.
+    var ordem = {}; dados.forEach(function (r) { ordem[r.status] = r.ordemStatus; });
+    preencher('pp-status', uni('status').sort(function (a, b) { return (ordem[a] || 0) - (ordem[b] || 0); }));
     preencher('pp-vendedor', uni('vendedor'));
     preencher('pp-engenheiro', uni('engenheiro'));
     el('pp-clientes').innerHTML = uni('cliente').map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
@@ -307,7 +309,7 @@
     el('pp-n-detalhe').textContent = l.length.toLocaleString('pt-BR') + ' proposta(s) · ' + BRL.format(soma(l, 'valorTotal'));
     var t = el('pp-detalhe');
     if (!l.length) { t.innerHTML = '<tbody><tr><td class="pp-vazio">Sem propostas no filtro.</td></tr></tbody>'; return; }
-    t.innerHTML = '<thead><tr><th>Código</th><th>Data de cadastro</th><th>Engenheiro</th><th>Vendedor</th><th>Nome do negócio</th><th>Tipo do negócio</th><th>Status</th><th class="num">kWp</th><th class="num">Valor total</th></tr></thead><tbody>' +
+    t.innerHTML = '<thead><tr><th>Código</th><th>Data de cadastro</th><th>Engenheiro</th><th>Vendedor</th><th>Nome do negócio</th><th>Tipo do negócio</th><th>Status (funil 08)</th><th class="num">kWp</th><th class="num">Valor total</th></tr></thead><tbody>' +
       l.map(function (r) {
         return '<tr><td>' + esc(r.codigo) + '</td><td>' + br(r.data) + '</td><td>' + esc(r.engenheiro || '—') + '</td><td>' + esc(r.vendedor || '—') + '</td>' +
           '<td class="quebra">' + esc(r.cliente || '—') + (r.cardId ? '<br><small style="color:var(--icf-ink-3)">Card ' + esc(r.cardId) + '</small>' : '') + '</td>' +
@@ -321,7 +323,7 @@
     var algum = f.status || f.vendedor || f.engenheiro || f.cliente;
     el('pp-resumo').textContent = l.length.toLocaleString('pt-BR') + ' proposta(s) de ' + dados.length.toLocaleString('pt-BR') +
       (f.de || f.ate ? ' · período ' + (f.de ? br(f.de) : 'início') + ' a ' + (f.ate ? br(f.ate) : 'hoje') : ' · todo o período') + (algum ? ' · com filtros.' : '.') +
-      ' Engenheiro = quem criou a proposta; Vendedor, Cidade e Status vêm do card.';
+      ' Só propostas de cards no funil 08 (Engenharia Projeto). Status = etapa do card no funil 08; Engenheiro = quem criou a proposta; Vendedor e Cidade vêm do card.';
     el('pp-k-qtd').textContent = l.length.toLocaleString('pt-BR');
     el('pp-k-kwh').textContent = NUM.format(soma(l, 'valorKwh'));
     el('pp-k-produto').textContent = curto(soma(l, 'valorProduto'));
