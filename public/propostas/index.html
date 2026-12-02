@@ -14,7 +14,7 @@
   body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
   html.embed body { padding: 4px 4px 16px; }
   #pp-root { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  .pp-filtros { display: grid; grid-template-columns: 300px repeat(3, minmax(150px, 1fr)) minmax(180px, 1.3fr) auto; gap: 12px; align-items: end;
+  .pp-filtros { display: grid; grid-template-columns: 300px repeat(3, minmax(150px, 1fr)) minmax(180px, 1.3fr) minmax(110px, .6fr) auto; gap: 12px; align-items: end;
     padding: 14px 18px; background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
   @media (max-width: 1100px) { .pp-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .pp-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -86,6 +86,7 @@
     <label class="pp-campo" title="Vendedor responsável pelo card"><span>Vendedor</span><select id="pp-vendedor"><option value="">Todos</option></select></label>
     <label class="pp-campo" title="Quem criou a proposta no Groner"><span>Engenheiro</span><select id="pp-engenheiro"><option value="">Todos</option></select></label>
     <label class="pp-campo"><span>Cliente</span><input type="search" id="pp-cliente" list="pp-clientes" placeholder="Todos" title="Digite parte do nome do negócio" autocomplete="off"><datalist id="pp-clientes"></datalist></label>
+    <label class="pp-campo" title="Número do card (negócio) no Groner; aceita o número inteiro ou o começo dele"><span>Nº do card</span><input type="search" id="pp-card" inputmode="numeric" placeholder="Todos" autocomplete="off"></label>
     <button type="button" class="pp-botao" id="pp-limpar">Limpar filtros</button>
     <div class="pp-resumo" id="pp-resumo">Carregando as propostas…</div>
   </section>
@@ -182,7 +183,7 @@
 
   // ---- filtros ----
   function filtros() {
-    return { de: el('pp-de').value, ate: el('pp-ate').value, status: el('pp-status').value, vendedor: el('pp-vendedor').value, engenheiro: el('pp-engenheiro').value, cliente: el('pp-cliente').value.trim() };
+    return { de: el('pp-de').value, ate: el('pp-ate').value, status: el('pp-status').value, vendedor: el('pp-vendedor').value, engenheiro: el('pp-engenheiro').value, cliente: el('pp-cliente').value.trim(), card: el('pp-card').value.replace(/\D/g, '') };
   }
   function filtrados() {
     var f = filtros();
@@ -193,6 +194,8 @@
       if (f.vendedor && r.vendedor !== f.vendedor) return false;
       if (f.engenheiro && r.engenheiro !== f.engenheiro) return false;
       if (f.cliente && semAcento(r.cliente).indexOf(semAcento(f.cliente)) < 0) return false;
+      // Nº do card: começa com o que foi digitado (67967 acha o 67967; 679 acha todos os 679…).
+      if (f.card && String(r.cardId || '').indexOf(f.card) !== 0) return false;
       return true;
     });
   }
@@ -309,18 +312,18 @@
     el('pp-n-detalhe').textContent = l.length.toLocaleString('pt-BR') + ' proposta(s) · ' + BRL.format(soma(l, 'valorTotal'));
     var t = el('pp-detalhe');
     if (!l.length) { t.innerHTML = '<tbody><tr><td class="pp-vazio">Sem propostas no filtro.</td></tr></tbody>'; return; }
-    t.innerHTML = '<thead><tr><th>Código</th><th>Data de cadastro</th><th>Engenheiro</th><th>Vendedor</th><th>Nome do negócio</th><th>Tipo do negócio</th><th>Status (funil 08)</th><th class="num">kWp</th><th class="num">Valor total</th></tr></thead><tbody>' +
+    t.innerHTML = '<thead><tr><th>Nº do card</th><th>Nº da proposta</th><th>Data de cadastro</th><th>Engenheiro</th><th>Vendedor</th><th>Nome do negócio</th><th>Tipo do negócio</th><th>Status (funil 08)</th><th class="num">kWp</th><th class="num">Valor total</th></tr></thead><tbody>' +
       l.map(function (r) {
-        return '<tr><td>' + esc(r.codigo) + '</td><td>' + br(r.data) + '</td><td>' + esc(r.engenheiro || '—') + '</td><td>' + esc(r.vendedor || '—') + '</td>' +
-          '<td class="quebra">' + esc(r.cliente || '—') + (r.cardId ? '<br><small style="color:var(--icf-ink-3)">Card ' + esc(r.cardId) + '</small>' : '') + '</td>' +
+        return '<tr><td><b>' + (r.cardId ? esc(r.cardId) : '—') + '</b></td><td>' + esc(r.codigo) + '</td><td>' + br(r.data) + '</td><td>' + esc(r.engenheiro || '—') + '</td><td>' + esc(r.vendedor || '—') + '</td>' +
+          '<td class="quebra">' + esc(r.cliente || '—') + '</td>' +
           '<td>' + esc(r.tipoNegocio || '—') + '</td><td>' + esc(r.status || '—') + '</td>' +
           '<td class="num">' + (r.kwp != null ? NUM.format(r.kwp) : '—') + '</td><td class="num">' + BRL.format(r.valorTotal || 0) + '</td></tr>';
-      }).join('') + '</tbody><tfoot><tr><td colspan="8">Total · ' + l.length.toLocaleString('pt-BR') + ' proposta(s)</td><td class="num">' + BRL.format(soma(l, 'valorTotal')) + '</td></tr></tfoot>';
+      }).join('') + '</tbody><tfoot><tr><td colspan="9">Total · ' + l.length.toLocaleString('pt-BR') + ' proposta(s)</td><td class="num">' + BRL.format(soma(l, 'valorTotal')) + '</td></tr></tfoot>';
   }
 
   function desenhar() {
     var l = filtrados(), f = filtros();
-    var algum = f.status || f.vendedor || f.engenheiro || f.cliente;
+    var algum = f.status || f.vendedor || f.engenheiro || f.cliente || f.card;
     el('pp-resumo').textContent = l.length.toLocaleString('pt-BR') + ' proposta(s) de ' + dados.length.toLocaleString('pt-BR') +
       (f.de || f.ate ? ' · período ' + (f.de ? br(f.de) : 'início') + ' a ' + (f.ate ? br(f.ate) : 'hoje') : ' · todo o período') + (algum ? ' · com filtros.' : '.') +
       ' Só propostas de cards no funil 08 (Engenharia Projeto). Status = etapa do card no funil 08; Engenheiro = quem criou a proposta; Vendedor e Cidade vêm do card.';
@@ -344,8 +347,9 @@
   ['pp-de', 'pp-ate', 'pp-status', 'pp-vendedor', 'pp-engenheiro'].forEach(function (id) { el(id).addEventListener('change', desenhar); });
   var espera = null;
   el('pp-cliente').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(desenhar, 200); });
+  el('pp-card').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(desenhar, 200); });
   el('pp-limpar').addEventListener('click', function () {
-    ['pp-status', 'pp-vendedor', 'pp-engenheiro', 'pp-cliente'].forEach(function (id) { el(id).value = ''; });
+    ['pp-status', 'pp-vendedor', 'pp-engenheiro', 'pp-cliente', 'pp-card'].forEach(function (id) { el(id).value = ''; });
     periodoPadrao();
     desenhar();
   });
