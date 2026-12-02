@@ -5,7 +5,7 @@
  *   GET /api/indicadores/sales       formato de docs/data_sales.json
  *   GET /api/indicadores/funil-vendas  cards do funil 04: em negociação, ganhos (com/sem venda) e perdidos — aba Vendas
  *   GET /api/indicadores/propostas-engenharia  propostas criadas (por engenheiro e dia) — aba Engenharia · Propostas
- *   GET /api/indicadores/funil-04      cards do funil 04 no formato de /sales — aba "Funil 04 · Vendas Solar"
+ *   GET /api/indicadores/funil-04      cards do funil 04 no formato de /sales — aba "Funil de Vendas Solar"
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
  *   GET /api/indicadores/status      totais, data da última carga e lacunas de cada lista

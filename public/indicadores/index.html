@@ -1087,7 +1087,7 @@ body {
   document.querySelectorAll('.eng-tab-btn').forEach(function (b) { if (permitidas.indexOf(b.dataset.tab) < 0) b.hidden = true; });
   if (grupo === 'vendas' || grupo === 'funil04') html.classList.add('embed-sem-abas');
   if (grupo === 'funil04') modoFunil04();
-  // Aba "Funil 04 · Vendas Solar": mesma tela de Vendas com os cards do funil 04 (fonte trocada em shim.js).
+  // Aba "Funil de Vendas Solar": mesma tela de Vendas com os cards do funil 04 (fonte trocada em shim.js).
   // Aqui só os textos fixos que falam de "venda" e as peças que só valem para vendas (metas, bloco do Funil de Vendas).
   function modoFunil04() {
     html.classList.add('modo-funil04');
@@ -2378,7 +2378,7 @@ body {
   }
 
   const ES_SEM_FUNIL = '__sem_funil__';
-  // Aba "Funil 04 · Vendas Solar" (grupo=funil04): mesma tela, com cards do funil 04 no lugar das vendas.
+  // Aba "Funil de Vendas Solar" (grupo=funil04): mesma tela, com cards do funil 04 no lugar das vendas.
   const MODO_F04 = new URLSearchParams(window.location.search).get('grupo') === 'funil04';
   const ITEM = MODO_F04 ? 'card(s)' : 'venda(s)';
   // Funis em que o card da venda está (lista do servidor; sem ela, só a posição principal).
