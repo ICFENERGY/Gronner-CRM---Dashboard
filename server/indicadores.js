@@ -423,6 +423,7 @@ export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}
       ano,
       mes,
       previsaoFechamento: dataSemFuso(p.previsaoFechamento)?.slice(0, 10) ?? null,
+      dataAceite: dataSemFuso(p.dataAceiteProposta),
       tipoProjeto: texto(p.tipo),
       tipoNegocio: texto(escolhida?.projetoTipo),
       origem: texto(p.origemLead),

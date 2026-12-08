@@ -73,6 +73,11 @@
   .fs-grupo button[aria-expanded="false"]::before { content: '⊞'; }
   .fs-grupo button:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: -2px; }
   .fs-grupo small { margin-left: auto; font-weight: 600; color: var(--icf-ink-3); }
+  .fs-baixar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .fs-btn-xls { height: 28px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 4px; border: 1px solid #1d6f42; background: #1d6f42; color: #fff; white-space: nowrap; }
+  .fs-btn-xls:hover { filter: brightness(1.1); }
+  .fs-btn-xls:disabled { opacity: .6; cursor: wait; }
+  .fs-btn-xls:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: 2px; }
   .fs-vazio { padding: 20px; text-align: center; color: var(--icf-ink-3); }
   .fs-dica { position: fixed; pointer-events: none; z-index: 50; padding: 6px 9px; border-radius: 6px; background: #132d46; color: #fff; font-size: 12px; box-shadow: var(--icf-shadow); opacity: 0; transition: opacity .1s; max-width: 340px; }
 </style>
@@ -112,7 +117,9 @@
     <section class="fs-card"><h2>Cards Abertos por Mês</h2><div class="fs-corpo" id="fs-abertos"></div></section>
     <section class="fs-card"><h2>Calendário Visita e Previsão de Fechamento</h2><div class="fs-nota">Dia (linhas) e mês/ano (colunas) da previsão de fechamento.</div><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-cal"></table></div></section>
     <section class="fs-card"><h2>Tarefas em andamento</h2><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-tarefas"></table></div></section>
-    <section class="fs-card"><h2>Extrato Geral</h2><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-extrato"></table></div></section>
+    <section class="fs-card"><h2>Extrato Geral</h2>
+      <div class="fs-nota fs-baixar"><span id="fs-n-baixar">Cards com os filtros acima.</span><button type="button" class="fs-btn-xls" id="fs-baixar">Baixar Excel</button></div>
+      <div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-extrato"></table></div></section>
   </div>
 </div>
 <div class="fs-dica" id="fs-dica" role="tooltip"></div>
@@ -419,6 +426,27 @@
     tarefas(l);
     extrato(l);
   }
+
+  // Baixar Excel do Extrato Geral (modelo da exportação do Power BI): o servidor monta a planilha com os cards filtrados.
+  el('fs-baixar').addEventListener('click', function () {
+    var b = el('fs-baixar'), l = filtrados();
+    if (!l.length) { el('fs-n-baixar').textContent = 'Nenhum card com os filtros escolhidos.'; return; }
+    b.disabled = true; b.textContent = 'Gerando…';
+    fetch('/api/indicadores/funil-vendas/extrato', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigos: l.map(function (r) { return r.codigo; }) }) })
+      .then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (x) { throw new Error(x.error || ('Erro ' + r.status)); });
+        var nome = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || 'extrato-funil-vendas-solar.xlsx';
+        return r.blob().then(function (blob) {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = nome;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+          el('fs-n-baixar').textContent = l.length + ' card(s) no Excel.';
+        });
+      })
+      .catch(function (e) { el('fs-n-baixar').textContent = 'Não foi possível gerar o Excel: ' + e.message; })
+      .then(function () { b.disabled = false; b.textContent = 'Baixar Excel'; });
+  });
 
   ['fs-ano', 'fs-mes', 'fs-status', 'fs-vendedor'].forEach(function (id) { el(id).addEventListener('change', desenhar); });
   var espera = null;
