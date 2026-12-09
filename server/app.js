@@ -19,6 +19,7 @@ import { enriquecerVendas } from './vendasDetalhe.js'
 import { createIndicadoresRouter } from './indicadoresRoutes.js'
 import { depsReais as gronerAcoesReais } from './gronerAcoes.js'
 import { getSyncStatuses, loadSyncedEntity } from './syncStore.js'
+import { calcularCustos, extrairListas } from './custosLicencas.js'
 
 const app = express()
 const TTL_MS = 10 * 60 * 1000
@@ -292,6 +293,28 @@ app.use('/api/deals', createDealsRouter({ get: gronerGet }))
 app.use('/api/indicadores', indicadoresRouter)
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }))
+
+// Aba "Custos de licenças": espelho do ICF Custo (server/custosLicencas.js). Lê a página publicada a cada 10 min;
+// se o site não responder, devolve a última leitura boa (com aviso).
+const ICF_CUSTO_URL = process.env.ICF_CUSTO_URL || 'https://icfcusto.vercel.app/'
+let ultimaLeituraCustos = null
+app.get('/api/custos-licencas', async (_req, res) => {
+  try {
+    const dados = await cached('custos-licencas', 10 * 60 * 1000, async () => {
+      const r = await fetch(ICF_CUSTO_URL, { signal: AbortSignal.timeout(15000), headers: { accept: 'text/html' } })
+      if (!r.ok) throw new Error(`ICF Custo respondeu ${r.status}`)
+      const calc = calcularCustos(extrairListas(await r.text()))
+      ultimaLeituraCustos = { ...calc, fonte: ICF_CUSTO_URL, lidoEm: new Date().toISOString() }
+      return ultimaLeituraCustos
+    })
+    res.set('Cache-Control', 'private, max-age=60')
+    res.json(dados)
+  } catch (err) {
+    console.error('[custos-licencas]', err.message)
+    if (ultimaLeituraCustos) return res.json({ ...ultimaLeituraCustos, aviso: 'O ICF Custo não respondeu agora; valores da última leitura.' })
+    res.status(502).json({ error: 'Não foi possível ler o ICF Custo agora.' })
+  }
+})
 
 app.get('/api/summary', async (req, res) => {
   try {

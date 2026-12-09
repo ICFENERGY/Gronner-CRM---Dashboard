@@ -5,7 +5,7 @@ import { IndicadoresFrame } from './components/IndicadoresFrame'
 import { useTheme } from './hooks/useTheme'
 import { MonitoramentoSolarPage } from './pages/MonitoramentoSolarPage'
 
-export type Aba = 'geral' | 'vendas' | 'funil04' | 'usinas' | 'engenharia' | 'propostas' | 'pieta'
+export type Aba = 'geral' | 'vendas' | 'funil04' | 'usinas' | 'engenharia' | 'propostas' | 'pieta' | 'custos'
 const ABAS: AbaItem[] = [
   { k: 'geral', rotulo: 'Visão Geral' },
   { k: 'vendas', rotulo: 'Vendas' },
@@ -14,6 +14,7 @@ const ABAS: AbaItem[] = [
   { k: 'engenharia', rotulo: 'Engenharia' },
   { k: 'propostas', rotulo: 'Engenharia · Propostas' },
   { k: 'pieta', rotulo: 'Engenharia - Pieta' },
+  { k: 'custos', rotulo: 'Custos de licenças' },
 ]
 
 /** Endereços antigos continuam abrindo a aba certa (links salvos). */
@@ -53,6 +54,7 @@ export default function App() {
         {aba === 'engenharia' && <IndicadoresFrame grupo="engenharia" theme={theme} />}
         {aba === 'propostas' && <IndicadoresFrame grupo="propostas" theme={theme} />}
         {aba === 'pieta' && <IndicadoresFrame grupo="pieta" theme={theme} />}
+        {aba === 'custos' && <IndicadoresFrame grupo="custos" theme={theme} />}
       </ErrorBoundary>
     </Layout>
   )

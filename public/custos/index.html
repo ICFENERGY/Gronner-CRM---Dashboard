@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{var _q=new URLSearchParams(location.search),_t=_q.get("tema");if(_q.get("embed")==="1"&&(_t==="dark"||_t==="light"))document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
+<title>Custos de licenças · ICF Energy</title>
+<!-- Servida pelo painel em /custos (aba Custos de licenças). Dados: /api/custos-licencas, espelho do ICF Custo
+     (https://icfcusto.vercel.app; repositório ICFENERGY/Custos-valores). Regras: server/custosLicencas.js.
+     Versão simples: só o que se paga hoje (cenário "hoje" do ICF Custo), com o planejado numa linha à parte. -->
+<link rel="stylesheet" href="/ui/icf.css">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
+  html.embed body { padding: 4px 4px 16px; }
+  #cl-root { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .cl-titulo h1 { margin: 0 0 4px; font-size: 20px; }
+  .cl-titulo p { margin: 0; font-size: 13px; color: var(--icf-ink-3); }
+  .cl-titulo a { color: var(--icf-brand-ink, var(--icf-brand)); font-weight: 600; }
+  .cl-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .cl-kpis { grid-template-columns: 1fr; } }
+  .cl-kpi { padding: 16px 18px; background: var(--icf-surface); border: 1px solid var(--icf-line); border-left: 4px solid var(--cl-cor, var(--icf-brand)); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
+  .cl-kpi span { display: block; font-size: 13px; color: var(--icf-ink-3); }
+  .cl-kpi b { display: block; margin-top: 2px; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cl-card { background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); overflow: hidden; }
+  .cl-card > h2 { margin: 0; padding: 10px 14px; background: #1b3550; color: #fff; font-size: 15px; font-weight: 700; }
+  table.cl-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cl-tab th, .cl-tab td { padding: 10px 14px; border-bottom: 1px solid var(--icf-line); text-align: left; }
+  .cl-tab th { background: var(--icf-inset); color: var(--icf-ink-3); font-size: 12px; font-weight: 700; }
+  .cl-tab .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cl-tab td small { display: block; color: var(--icf-ink-3); font-size: 12px; }
+  .cl-tab tfoot td { font-weight: 700; font-size: 15px; border-top: 2px solid var(--icf-line-strong); background: var(--icf-inset); }
+  .cl-planejado { margin: 0; padding: 12px 14px; font-size: 13px; color: var(--icf-ink-2, var(--icf-ink)); background: var(--icf-surface); border: 1px dashed var(--icf-line-strong); border-radius: var(--icf-radius); }
+  .cl-aviso { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--icf-warn, #a85d12) 14%, transparent); font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="cl-root">
+  <header class="cl-titulo">
+    <h1>Quanto a ICF gasta com licenças e serviços de TI e IA</h1>
+    <p id="cl-fonte">Carregando…</p>
+  </header>
+  <div id="cl-aviso" class="cl-aviso" hidden></div>
+  <section class="cl-kpis" aria-label="Resumo">
+    <div class="cl-kpi"><span>Gasto por mês</span><b id="cl-mes">—</b></div>
+    <div class="cl-kpi" style="--cl-cor: var(--cat-2)"><span>Gasto por ano</span><b id="cl-ano">—</b></div>
+    <div class="cl-kpi" style="--cl-cor: var(--cat-3)"><span>Licenças e serviços pagos</span><b id="cl-qtd">—</b></div>
+  </section>
+  <section class="cl-card">
+    <h2>O que pagamos hoje (do maior para o menor)</h2>
+    <div style="overflow-x:auto"><table class="cl-tab" id="cl-tab"></table></div>
+  </section>
+  <p class="cl-planejado" id="cl-planejado" hidden></p>
+</div>
+
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  if (q.get('embed') !== '1') return;
+  var html = document.documentElement;
+  html.classList.add('embed');
+  function tema(t) { if (t === 'dark' || t === 'light') html.setAttribute('data-theme', t); }
+  tema(q.get('tema'));
+  window.addEventListener('message', function (e) { if (e.origin === window.location.origin && e.data && e.data.tipo === 'tema') tema(e.data.tema); });
+  var ultima = 0;
+  function medir() {
+    var raiz = document.getElementById('cl-root'); if (!raiz) return;
+    var h = Math.ceil(raiz.getBoundingClientRect().height) + 24;
+    if (Math.abs(h - ultima) < 2) return;
+    ultima = h;
+    window.parent.postMessage({ tipo: 'indicadores-altura', altura: h }, window.location.origin);
+  }
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(document.getElementById('cl-root'));
+  window.addEventListener('load', medir);
+  setInterval(medir, 700);
+})();
+</script>
+<script>
+/* Aba Custos de licenças (versão simples): o que se paga hoje, segundo o ICF Custo (dados: /api/custos-licencas). */
+(function () {
+  var BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  function el(id) { return document.getElementById(id); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function quando(iso) { try { return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return iso; } }
+  fetch('/api/custos-licencas', { headers: { accept: 'application/json' } }).then(function (r) {
+    if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ('Erro ' + r.status)); });
+    return r.json();
+  }).then(function (d) {
+    var itens = d.itens.filter(function (x) { return x.hoje && x.mensal > 0; }).sort(function (a, b) { return b.mensal - a.mensal; });
+    var mes = d.totais.mensalHoje;
+    el('cl-fonte').innerHTML = 'Valores do <a href="' + esc(d.fonte) + '" target="_blank" rel="noopener">ICF Custo</a>, atualizados em ' + esc(quando(d.lidoEm)) + '. Para mudar um valor, altere no ICF Custo.';
+    if (d.aviso) { el('cl-aviso').hidden = false; el('cl-aviso').textContent = d.aviso; }
+    el('cl-mes').textContent = BRL.format(mes);
+    el('cl-ano').textContent = BRL.format(mes * 12);
+    el('cl-qtd').textContent = itens.length;
+    el('cl-tab').innerHTML = '<thead><tr><th>Licença ou serviço</th><th>Fornecedor</th><th class="num">Quantidade</th><th class="num">Por mês</th><th class="num">Por ano</th></tr></thead><tbody>' +
+      itens.map(function (x) {
+        var anual = x.cobranca === 'Anual' ? '<small>pago uma vez por ano</small>' : '';
+        return '<tr><td>' + esc(x.item) + '<small>' + esc(x.categoria) + '</small></td><td>' + esc(x.fornecedor || '—') + '</td><td class="num">' + x.quantidade + '</td>' +
+          '<td class="num">' + BRL.format(x.mensal) + '</td><td class="num">' + BRL.format(x.anual) + anual + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">' + BRL.format(mes) + '</td><td class="num">' + BRL.format(mes * 12) + '</td></tr></tfoot>';
+    var fut = d.totais.mensalFuturo;
+    if (Math.abs(fut - mes) >= 0.01) {
+      el('cl-planejado').hidden = false;
+      el('cl-planejado').textContent = 'Planejado no ICF Custo (cenário futuro): ' + BRL.format(fut) + ' por mês (' + (fut > mes ? 'mais ' : 'menos ') + BRL.format(Math.abs(fut - mes)) + ' que hoje).';
+    }
+  }, function (e) { el('cl-fonte').textContent = 'Não foi possível carregar os custos: ' + e.message; });
+})();
+</script>
+</body>
+</html>
