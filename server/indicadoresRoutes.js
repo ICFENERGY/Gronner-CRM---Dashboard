@@ -4,6 +4,7 @@
  *   GET /api/indicadores/eng-resumo  formato de docs/data_eng_resumo.json
  *   GET /api/indicadores/sales       formato de docs/data_sales.json
  *   GET /api/indicadores/funil-vendas  cards do funil 04: em negociação, ganhos (com/sem venda) e perdidos — abas Vendas e Funil de Vendas Solar
+ *   POST /api/indicadores/funil-vendas/extrato  Excel do Extrato Geral (aba Funil de Vendas Solar); corpo { codigos: [...] }
  *   GET /api/indicadores/propostas-engenharia  propostas criadas (por engenheiro e dia) — aba Engenharia · Propostas
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
@@ -36,6 +37,7 @@ import { lerPietaParaSla, montarChamadosSla, resumoDaCobertura } from './pietaSl
 import { buscarPorCodigo, chaveAcao, diaBrasilia, ENTIDADE_ACOES, calendarioColaboradores, juntarAcoes, metricasColaboradores, montarAcordos, previsaoColaboradores, montarGestao, registroAcordo, resumoGestao, validarAcao } from './engenhariaGestao.js'
 import { registrarNoGroner } from './gronerAcoes.js'
 import { montarPropostasEngenharia } from './propostasEngenharia.js'
+import { gerarExtratoXlsx, montarLinhasExtrato } from './extratoFunil.js'
 import prazosArquivo from './data/sla-etapas.json' with { type: 'json' }
 
 const TTL_MS = 2 * 60 * 1000
@@ -144,6 +146,21 @@ export function createIndicadoresRouter({
 
   router.get('/funil-vendas', async (_req, res) => {
     try { enviar(res, await funilVendas()) } catch (err) { responderErro(res, err) }
+  })
+
+  // Excel do Extrato Geral: a tela manda os códigos dos cards que estão com os filtros dela; sem códigos, o funil inteiro.
+  router.post('/funil-vendas/extrato', async (req, res) => {
+    try {
+      const pedidos = Array.isArray(req.body?.codigos) ? new Set(req.body.codigos.map(Number).filter(Number.isFinite)) : null
+      if (pedidos && pedidos.size > 20000) return res.status(400).json({ error: 'Códigos demais' })
+      const itens = (await funilVendas()).filter((c) => c.fase !== 'ganho' && (!pedidos || pedidos.has(c.codigo)))
+      const arquivo = await gerarExtratoXlsx(montarLinhasExtrato(itens))
+      const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
+      res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      res.set('Content-Disposition', `attachment; filename="extrato-funil-vendas-solar-${hoje}.xlsx"`)
+      res.set('Cache-Control', 'no-store')
+      res.send(arquivo)
+    } catch (err) { responderErro(res, err) }
   })
 
   router.get('/propostas-engenharia', async (_req, res) => {
