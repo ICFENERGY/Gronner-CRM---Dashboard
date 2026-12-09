@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { IcfLogo } from './IcfLogo'
-import { ProximaAtualizacao } from './ProximaAtualizacao'
 import { ThemeToggle } from './ThemeToggle'
 
 export interface AbaItem { k: string; rotulo: string; badge?: number }
@@ -55,8 +54,6 @@ export function Layout({
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            {/* Abas alimentadas pela base do sync-base (Groner): mostram a hora real da última atualização. */}
-            {(aba === 'geral' || aba === 'vendas' || aba === 'funil04' || aba === 'engenharia' || aba === 'propostas') && <ProximaAtualizacao />}
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           </div>
         </div>
