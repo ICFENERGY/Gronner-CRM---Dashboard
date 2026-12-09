@@ -10,7 +10,7 @@
   var BASE = '/api/indicadores/engenharia';
   var CHAVE_CODIGO = 'indicadores-metas-codigo';
   var DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-  var S = { dados: null, carregando: false, erro: null, de: null, ate: null, status: 'all', resp: 'all', salvando: {}, mes: null, meses: {}, buscandoMes: {} };
+  var S = { dados: null, carregando: false, erro: null, de: null, ate: null, status: [], resp: [], salvando: {}, mes: null, meses: {}, buscandoMes: {} };
   var ORDEM_COLAB = ['eliardo', 'joao martins', 'priscilla'];
   var NOME_COLAB = { eliardo: 'Eliardo', 'joao martins': 'João Martins', priscilla: 'Priscilla' };
   var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -139,10 +139,11 @@
 
   function filtrados() {
     return S.dados.itens.filter(function (i) {
-      if (S.status === 'abertas' && i.status !== 'aberta') return false;
-      if (S.status === 'feitas' && i.status !== 'feita') return false;
-      if ((S.status === 'verde' || S.status === 'amarelo' || S.status === 'vermelho') && i.cor !== S.status) return false;
-      if (S.resp !== 'all' && i.responsavel !== S.resp) return false;
+      // Caixas de seleção: passa se bater com qualquer situação marcada ([] = todas).
+      if (S.status.length && !S.status.some(function (s) {
+        return s === 'abertas' ? i.status === 'aberta' : s === 'feitas' ? i.status === 'feita' : i.cor === s;
+      })) return false;
+      if (S.resp.length && S.resp.indexOf(i.responsavel) < 0) return false;
       return true;
     });
   }
@@ -162,10 +163,10 @@
     var resps = {};
     S.dados.itens.forEach(function (i) { resps[i.responsavel] = true; });
     var opResp = '<option value="all">Todos</option>' + Object.keys(resps).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (n) {
-      return '<option value="' + esc(n) + '"' + (S.resp === n ? ' selected' : '') + '>' + esc(n) + '</option>';
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
     }).join('');
     var opSt = [['all', 'Todos'], ['abertas', 'Só abertos'], ['verde', 'No prazo'], ['amarelo', 'Atenção'], ['vermelho', 'Vence hoje ou vencido'], ['feitas', 'Só feitos']].map(function (s) {
-      return '<option value="' + s[0] + '"' + (S.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
+      return '<option value="' + s[0] + '">' + s[1] + '</option>';
     }).join('');
     return '<section class="eng-kpi-row ac-no-print">' +
       kpi('gray', 'ACORDOS COMBINADOS', r.total.toLocaleString('pt-BR'), 'para ' + periodoTexto()) +
@@ -305,7 +306,7 @@
     var agora = new Date().toLocaleString('pt-BR');
     el.innerHTML = cabecalho() +
       '<section class="eng-panel ac-no-print" id="ac-dia-box"></section>' +
-      '<section class="eng-panel"><div class="ac-print-head"><h1>Acordos da Engenharia · combinados para ' + periodoTexto() + '</h1><p>' + lista.length + ' acordo(s)' + (S.resp !== 'all' ? ' · Responsável: ' + esc(S.resp) : '') + (S.status !== 'all' ? ' · ' + ({ abertas: 'só abertos', feitas: 'só feitos', verde: 'no prazo', amarelo: 'atenção', vermelho: 'vence hoje ou vencido' })[S.status] : '') + ' · gerado em ' + agora + '</p></div>' +
+      '<section class="eng-panel"><div class="ac-print-head"><h1>Acordos da Engenharia · combinados para ' + periodoTexto() + '</h1><p>' + lista.length + ' acordo(s)' + (S.resp.length ? ' · Responsável: ' + esc(S.resp.join(', ')) : '') + (S.status.length ? ' · ' + S.status.map(function (s) { return ({ abertas: 'só abertos', feitas: 'só feitos', verde: 'no prazo', amarelo: 'atenção', vermelho: 'vence hoje ou vencido' })[s]; }).join(', ') : '') + ' · gerado em ' + agora + '</p></div>' +
       '<div class="ac-leg"><span><i style="background:var(--eng-green)"></i>Verde: mais de 2 dias para o prazo</span><span><i style="background:#e6b422"></i>Amarelo: faltam 1 ou 2 dias</span><span><i style="background:var(--eng-red)"></i>Vermelho: vence hoje ou estourou</span></div>' +
       '<div class="eng-panel-head ac-no-print"><h2>Checklist de execução por dia combinado</h2><span class="eng-panel-note">' + lista.length.toLocaleString('pt-BR') + ' card(s) em acordo · cada acordo aparece no dia combinado (prazo), por responsável; hoje inclui os vencidos ainda em aberto</span></div>' +
       (lista.length ? '<div class="ac-por-dia">' + porDia(lista) + '</div><div class="ac-print-colab"></div>' : '<div class="ge-vazio">Nenhum acordo neste período.</div>') +
@@ -375,7 +376,7 @@
     lista.forEach(function (i) { var k = i.colaborador || ('~' + i.responsavel); (grupos[k] = grupos[k] || []).push(i); });
     var colDe = function (k) { return cal ? cal.colaboradores.filter(function (c) { return c.chave === k; })[0] : null; };
     // Quem tem card em aberto no período aparece mesmo sem acordo novo nele (só quando não há filtro de responsável).
-    if (cal && S.resp === 'all') cal.colaboradores.forEach(function (c) { if (!grupos[c.chave] && c.porDia.some(function (x) { return x.abertos; })) grupos[c.chave] = []; });
+    if (cal && !S.resp.length) cal.colaboradores.forEach(function (c) { if (!grupos[c.chave] && c.porDia.some(function (x) { return x.abertos; })) grupos[c.chave] = []; });
     var chaves = Object.keys(grupos).sort(function (a, b) {
       var ia = ORDEM_COLAB.indexOf(a), ib = ORDEM_COLAB.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'pt-BR');
@@ -457,9 +458,9 @@
       if (i.remarcado) return '✗ (remarcada em ' + br(diaDoIso(i.substituidoEm)) + ') ';
       return '✗ ';
     };
-    var chaveResp = null;
-    if (S.resp !== 'all') S.dados.itens.concat(d.itens).some(function (i) { if (i.responsavel === S.resp) { chaveResp = i.colaborador || '~'; return true; } return false; });
-    var blocos = ORDEM_COLAB.filter(function (k) { return S.resp === 'all' || chaveResp === k; }).map(function (k) {
+    var chavesResp = null;
+    if (S.resp.length) { chavesResp = {}; S.dados.itens.concat(d.itens).forEach(function (i) { if (S.resp.indexOf(i.responsavel) >= 0) chavesResp[i.colaborador || '~'] = true; }); }
+    var blocos = ORDEM_COLAB.filter(function (k) { return !chavesResp || chavesResp[k]; }).map(function (k) {
       var porDia = {};
       d.itens.forEach(function (i) { if (i.colaborador === k && !i.atrasado) (porDia[i.prazo] = porDia[i.prazo] || []).push(i); });
       var tot = { t: 0, f: 0 };
@@ -521,8 +522,11 @@
         if (p === '+7') periodo(hoje(0), hoje(6)); else if (p === '-7') periodo(hoje(-6), hoje(0)); else periodo(hoje(Number(p)), hoje(Number(p)));
       };
     });
-    q('ac-resp').onchange = function () { S.resp = this.value; desenhar(); };
-    q('ac-st').onchange = function () { S.status = this.value; desenhar(); };
+    // Responsável e Situação são caixas de seleção (várias opções).
+    window.CaixaFiltro.aplicar(q('ac-resp'), { valores: S.resp });
+    window.CaixaFiltro.aplicar(q('ac-st'), { valores: S.status });
+    q('ac-resp').onchange = function () { S.resp = window.CaixaFiltro.valores(this); desenhar(); };
+    q('ac-st').onchange = function () { S.status = window.CaixaFiltro.valores(this); desenhar(); };
     q('ac-atualizar').onclick = function () { S.meses = {}; carregar(); };
     q('ac-pdf').onclick = exportarPdf;
     el.querySelectorAll('.ac-item input[type=checkbox]').forEach(function (c) {

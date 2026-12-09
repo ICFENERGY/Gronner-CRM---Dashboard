@@ -203,6 +203,7 @@
   html.embed header.top{justify-content:flex-start; margin-bottom:12px}
   html.embed header.top > div{text-align:left !important}
 </style>
+<script src="/ui/caixa-filtro.js"></script>
 <link rel="stylesheet" href="/ui/icf.css">
 <link rel="stylesheet" href="/pieta/visual.css">
 </head>
@@ -514,11 +515,13 @@ const selMes = document.getElementById('fMes');
 const selAberto = document.getElementById('fAberto');
 
 function getFiltered(){
-  const cliente = selCliente.value, ano = selAno.value, mes = selMes.value, aberto = selAberto.value;
+  // Cliente, Ano, Mês e Em aberto são caixas de seleção: listas de valores marcados ([] = todos).
+  const cliente = CaixaFiltro.valores(selCliente), ano = CaixaFiltro.valores(selAno), mes = CaixaFiltro.valores(selMes), abertoL = CaixaFiltro.valores(selAberto);
+  const aberto = abertoL.length === 1 ? abertoL[0] : 'Todos';
   return ROWS.filter(r =>
-    (cliente === 'Todos' || r.cliente === cliente) &&
-    (ano === 'Todos' || r.ano === ano) &&
-    (mes === 'Todos' || r.mes === mes) &&
+    (!cliente.length || cliente.includes(r.cliente)) &&
+    (!ano.length || ano.includes(r.ano)) &&
+    (!mes.length || mes.includes(r.mes)) &&
     (selectedStatuses.size === 0 || selectedStatuses.has(r.status)) &&
     (aberto === 'Todos' || (aberto === 'Sim' ? !r.finalizado : r.finalizado))
   );
@@ -526,11 +529,12 @@ function getFiltered(){
 
 function updateFilterSummary(){
   const parts = [];
-  if(selCliente.value !== 'Todos') parts.push(`Cliente: ${selCliente.value}`);
-  if(selAno.value !== 'Todos') parts.push(`Ano: ${selAno.value}`);
-  if(selMes.value !== 'Todos') parts.push(`Mês: ${selMes.value}`);
+  const lista = (sel) => CaixaFiltro.valores(sel).join(', ');
+  if(lista(selCliente)) parts.push(`Cliente: ${lista(selCliente)}`);
+  if(lista(selAno)) parts.push(`Ano: ${lista(selAno)}`);
+  if(lista(selMes)) parts.push(`Mês: ${lista(selMes)}`);
   if(selectedStatuses.size > 0) parts.push(`Status: ${[...selectedStatuses].join(', ')}`);
-  if(selAberto.value !== 'Todos') parts.push(`Em aberto: ${selAberto.value}`);
+  if(lista(selAberto)) parts.push(`Em aberto: ${lista(selAberto)}`);
   const el = document.getElementById('filterSummary');
   el.textContent = parts.length ? `Filtros ativos — ${parts.join(' · ')}` : `Sem filtros — exibindo todos os ${ROWS.length} chamados`;
 }
@@ -843,7 +847,7 @@ function aplicarDados(rows){
   render();
 }
 
-[selCliente, selAno, selMes, selAberto].forEach(sel => sel.addEventListener('change', render));
+[selCliente, selAno, selMes, selAberto].forEach(sel => { CaixaFiltro.aplicar(sel); sel.addEventListener('change', render); });
 document.getElementById('clearFilters').addEventListener('click', () => {
   selCliente.value = 'Todos'; selAno.value = 'Todos'; selMes.value = 'Todos'; selAberto.value = 'Todos';
   selectedStatuses = new Set();
