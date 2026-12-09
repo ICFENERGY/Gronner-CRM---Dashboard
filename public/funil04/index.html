@@ -73,7 +73,20 @@
   .fs-mapa { position: relative; }
   .fs-mapa svg path { stroke: var(--icf-surface); stroke-width: 1.2; }
   .fs-mapa svg circle { fill: color-mix(in srgb, var(--cat-1) 70%, transparent); stroke: #fff; stroke-width: 1.5; }
-  .fs-mapa svg text.cid { font-size: 30px; font-weight: 700; fill: var(--icf-ink); paint-order: stroke; stroke: var(--icf-surface); stroke-width: 4px; }
+  .fs-mapa svg text.cid { font-size: 22px; font-weight: 700; fill: var(--icf-ink); paint-order: stroke; stroke: var(--icf-surface); stroke-width: 4px; pointer-events: none; }
+  .fs-mapa svg path.uf { cursor: pointer; transition: filter .15s; }
+  .fs-mapa svg path.uf:hover { filter: brightness(.93); }
+  .fs-mapa svg text.sigla { font-weight: 700; fill: var(--icf-ink-2); text-anchor: middle; dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: var(--icf-surface); stroke-width: 3px; opacity: .85; }
+  .fs-mapa svg circle.destaque { fill: var(--icf-warn, #d9822b); stroke-width: 2.5; }
+  .fs-mapa-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px 0; font-size: 11.5px; color: var(--icf-ink-3); }
+  .fs-mapa-zoom button { font: inherit; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 5px; border: 1px solid var(--icf-line-strong); background: var(--icf-surface); color: var(--icf-ink-2); cursor: pointer; }
+  .fs-mapa-zoom button[aria-pressed="true"] { background: #1b3550; border-color: #1b3550; color: #fff; }
+  .fs-mapa-lista { max-height: 170px; padding: 0 10px 10px; }
+  .fs-mapa-lista tbody tr:hover { background: var(--icf-brand-soft); }
+  .fs-card.fs-expandido.fs-card-mapa { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); grid-template-rows: auto auto auto 1fr; }
+  .fs-card.fs-expandido.fs-card-mapa > h2, .fs-card.fs-expandido.fs-card-mapa > .fs-nota, .fs-card.fs-expandido.fs-card-mapa > .fs-mapa-zoom { grid-column: 1 / -1; }
+  .fs-card.fs-expandido.fs-card-mapa .fs-mapa-lista { max-height: calc(100vh - 160px); overflow: auto; padding: 14px 18px; }
+  @media (max-width: 900px) { .fs-card.fs-expandido.fs-card-mapa { display: block; } }
   .fs-tab-wrap { max-height: 300px; overflow: auto; }
   table.fs-tab { width: 100%; border-collapse: collapse; font-size: 11.5px; }
   .fs-tab th, .fs-tab td { padding: 4px 7px; border-bottom: 1px solid var(--icf-line); text-align: left; white-space: nowrap; }
@@ -96,6 +109,35 @@
   .fs-btn-xls:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: 2px; }
   .fs-vazio { padding: 20px; text-align: center; color: var(--icf-ink-3); }
   .fs-dica { position: fixed; pointer-events: none; z-index: 50; padding: 6px 9px; border-radius: 6px; background: #132d46; color: #fff; font-size: 12px; box-shadow: var(--icf-shadow); opacity: 0; transition: opacity .1s; max-width: 340px; }
+  /* Expandir quadro (modo foco): o quadro abre grande por cima da página; no painel, o iframe ocupa a tela visível. */
+  .fs-card > h2 { position: relative; padding-right: 40px; padding-left: 40px; }
+  .fs-expandir { all: unset; box-sizing: border-box; position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 28px; height: 26px;
+    display: grid; place-items: center; border-radius: 5px; color: #fff; font-size: 15px; line-height: 1; cursor: pointer; opacity: .8; }
+  .fs-expandir:hover { opacity: 1; background: rgba(255,255,255,.15); }
+  .fs-expandir:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: 1px; opacity: 1; }
+  .fs-fundo { position: fixed; inset: 0; z-index: 990; background: rgba(8, 20, 32, .62); }
+  .fs-fundo[hidden] { display: none; }
+  .fs-card.fs-expandido { position: fixed; inset: 18px; z-index: 1000; overflow: auto; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+  .fs-card.fs-expandido > h2 { position: sticky; top: 0; z-index: 2; font-size: 19px; padding-top: 11px; padding-bottom: 11px; }
+  .fs-card.fs-expandido > .fs-nota { font-size: 13px; padding: 8px 18px 0; }
+  .fs-card.fs-expandido .fs-corpo { padding: 14px 22px 22px; }
+  .fs-card.fs-expandido .fs-rosca { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 28px 48px; min-height: calc(100% - 60px); }
+  .fs-card.fs-expandido .fs-rosca svg { width: min(52vh, 440px); height: min(52vh, 440px); }
+  .fs-card.fs-expandido .fs-legenda { width: auto; min-width: min(360px, 100%); max-width: 560px; max-height: calc(100vh - 170px); font-size: 14px; gap: 5px; }
+  .fs-card.fs-expandido .fs-leg { grid-template-columns: 12px 1fr auto; gap: 10px; padding: 3px 6px; }
+  .fs-card.fs-expandido .fs-leg i { width: 12px; height: 12px; }
+  .fs-card.fs-expandido .fs-svg { width: 100%; height: calc(100vh - 175px); }
+  .fs-card.fs-expandido .fs-svg text { font-size: 9px; }
+  .fs-card.fs-expandido .fs-leg-linha { font-size: 13.5px; }
+  .fs-card.fs-expandido .fs-tab-wrap { max-height: none; overflow: visible; }
+  .fs-card.fs-expandido .fs-tab { font-size: 13.5px; }
+  html.fs-foco, html.fs-foco body { overflow: hidden; }
+  @media (max-width: 760px) {
+    .fs-card.fs-expandido { inset: 0; border-radius: 0; }
+    .fs-card.fs-expandido .fs-corpo { padding: 10px 12px 16px; }
+    .fs-card.fs-expandido .fs-rosca svg { width: min(70vw, 300px); height: min(70vw, 300px); }
+    .fs-card.fs-expandido .fs-svg { height: auto; max-height: calc(100vh - 120px); }
+  }
 </style>
 </head>
 <body>
@@ -130,7 +172,7 @@
   </div>
 
   <div class="fs-linha fs-linha--2">
-    <section class="fs-card"><h2>Cidades</h2><div class="fs-nota" id="fs-n-mapa"></div><div class="fs-corpo fs-mapa"><svg class="fs-svg" id="fs-mapa" role="img" aria-label="Mapa com os cards por cidade"></svg></div></section>
+    <section class="fs-card fs-card-mapa"><h2>Cidades</h2><div class="fs-nota" id="fs-n-mapa"></div><div class="fs-mapa-zoom" id="fs-mapa-zoom"></div><div class="fs-corpo fs-mapa"><svg class="fs-svg" id="fs-mapa" role="img" aria-label="Mapa com os cards por cidade"></svg></div><div class="fs-mapa-lista fs-tab-wrap" id="fs-mapa-lista"></div></section>
     <section class="fs-card"><h2>Cards Abertos por Mês</h2><div class="fs-corpo" id="fs-abertos"></div></section>
     <section class="fs-card"><h2>Calendário Visita e Previsão de Fechamento</h2><div class="fs-nota">Dia (linhas) e mês/ano (colunas) da previsão de fechamento.</div><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-cal"></table></div></section>
     <section class="fs-card"><h2>Tarefas em andamento</h2><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-tarefas"></table></div></section>
@@ -367,28 +409,100 @@
     var rx = reta(px), ry = reta(py);
     return function (lon, lat) { return [rx[0] * lon + rx[1], ry[0] * lat + ry[1]]; };
   }
+  // ---- Cidades: estados pintados pela quantidade de cards, bolhas por cidade, aproximação e lista das cidades ----
+  var zoomMapa = 'dados', ultimoMapa = [];
   function mapa(l) {
     var m = window.MAPA_BRASIL, svg = el('fs-mapa');
     if (!m) return;
+    ultimoMapa = l;
     projecao = projecao || ajustar(m);
-    var cid = {};
+    var cid = {}, porUf = {};
     l.forEach(function (r) {
+      if (r.uf) porUf[r.uf] = (porUf[r.uf] || 0) + 1;
       if (!r.latitude || !r.longitude) return;
       var k = (r.cidade || '?') + '|' + (r.uf || '');
-      cid[k] = cid[k] || { nome: r.cidade || '?', uf: r.uf || '', n: 0, lon: 0, lat: 0 };
-      cid[k].n++; cid[k].lon += r.longitude; cid[k].lat += r.latitude;
+      var c = cid[k] = cid[k] || { k: k, nome: r.cidade || '?', uf: r.uf || '', n: 0, lon: 0, lat: 0, valor: 0, aceitas: 0, vend: {} };
+      c.n++; c.lon += r.longitude; c.lat += r.latitude; c.valor += r.valorProposta || 0;
+      if (r.aprovada) c.aceitas++;
+      if (r.vendedor) c.vend[r.vendedor] = (c.vend[r.vendedor] || 0) + 1;
     });
-    var lista = Object.keys(cid).map(function (k) { var c = cid[k]; c.lon /= c.n; c.lat /= c.n; return c; }).sort(function (a, b) { return b.n - a.n; });
+    var lista = Object.keys(cid).map(function (k) { var c = cid[k]; c.lon /= c.n; c.lat /= c.n; c.p = projecao(c.lon, c.lat); return c; })
+      .sort(function (a, b) { return b.n - a.n || b.valor - a.valor; });
     var max = Math.max(1, lista.length ? lista[0].n : 1), comPos = lista.reduce(function (s, c) { return s + c.n; }, 0);
-    svg.setAttribute('viewBox', '0 0 ' + m.largura + ' ' + m.altura);
-    svg.innerHTML = m.ufs.map(function (u) { return '<path d="' + u.d + '" fill="var(--icf-inset)"></path>'; }).join('') +
-      lista.slice().reverse().map(function (c) {
-        var p = projecao(c.lon, c.lat), rad = 9 + 30 * Math.sqrt(c.n / max);
-        return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + rad.toFixed(1) + '" data-dica="' + esc('<b>' + esc(c.nome) + (c.uf ? ' / ' + c.uf : '') + '</b><br>' + c.n + ' card(s)') + '"></circle>';
-      }).join('') +
-      lista.slice(0, 6).map(function (c) { var p = projecao(c.lon, c.lat); return '<text class="cid" x="' + (p[0] + 16).toFixed(1) + '" y="' + (p[1] + 5).toFixed(1) + '">' + esc(c.nome) + '</text>'; }).join('');
-    el('fs-n-mapa').textContent = lista.length ? lista.length + ' cidade(s)' + (l.length - comPos ? ' · ' + (l.length - comPos) + ' card(s) sem localização' : '') + '.' : 'Sem localização nos cards do filtro.';
+    var maxUf = Math.max(1, Math.max.apply(null, Object.keys(porUf).map(function (u) { return porUf[u]; }).concat([0])));
+
+    // Área visível: ajustada às cidades, o Brasil inteiro ou um estado clicado.
+    var vb = [0, 0, m.largura, m.altura];
+    if (zoomMapa === 'dados' && lista.length) {
+      var xs = lista.map(function (c) { return c.p[0]; }), ys = lista.map(function (c) { return c.p[1]; });
+      vb = caixaComFolga(Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys), m);
+    } else if (zoomMapa.indexOf('uf:') === 0) {
+      var alvo = m.ufs.filter(function (u) { return u.uf === zoomMapa.slice(3); })[0];
+      if (alvo) { var bb = limitesDoCaminho(alvo.d); vb = caixaComFolga(bb[0], bb[1], bb[2], bb[3], m); }
+    }
+    var k = vb[2] / m.largura; // 1 = Brasil inteiro; menor = mais perto (textos e bolhas acompanham)
+    svg.setAttribute('viewBox', vb.map(function (v) { return v.toFixed(1); }).join(' '));
+    var ufs = m.ufs.map(function (u) {
+      var n = porUf[u.uf] || 0, int = n ? Math.round(14 + 56 * Math.sqrt(n / maxUf)) : 0;
+      var cor = n ? 'color-mix(in srgb, var(--cat-1) ' + int + '%, var(--icf-inset))' : 'var(--icf-inset)';
+      return '<path class="uf" data-uf="' + u.uf + '" d="' + u.d + '" fill="' + cor + '" data-dica="' + esc('<b>' + u.uf + '</b><br>' + n + ' card(s)' + (n ? '<br>Clique para aproximar' : '')) + '"></path>';
+    }).join('');
+    var siglas = m.ufs.filter(function (u) { return isFinite(u.cx) && isFinite(u.cy); }).map(function (u) {
+      var n = porUf[u.uf] || 0;
+      return '<text class="sigla" x="' + u.cx.toFixed(1) + '" y="' + u.cy.toFixed(1) + '" style="font-size:' + (15 * Math.max(k, 0.35)).toFixed(1) + 'px">' + u.uf + (n ? ' · ' + n : '') + '</text>';
+    }).join('');
+    var bolhas = lista.slice().reverse().map(function (c) {
+      var rad = (6 + 22 * Math.sqrt(c.n / max)) * Math.max(k, 0.3);
+      var vend = Object.keys(c.vend).sort(function (a, b) { return c.vend[b] - c.vend[a]; }).slice(0, 3).map(function (v) { return esc(v) + ' (' + c.vend[v] + ')'; }).join(', ');
+      return '<circle data-cid="' + esc(c.k) + '" cx="' + c.p[0].toFixed(1) + '" cy="' + c.p[1].toFixed(1) + '" r="' + rad.toFixed(1) + '" data-dica="' +
+        esc('<b>' + esc(c.nome) + (c.uf ? ' / ' + c.uf : '') + '</b><br>' + c.n + ' card(s) · ' + c.aceitas + ' com proposta aceita<br>Valor das propostas: ' + BRL0.format(c.valor) + (vend ? '<br>Vendedores: ' + vend : '')) + '"></circle>';
+    }).join('');
+    // Nomes das maiores cidades que caibam sem encostar em outro nome (estimativa da largura do texto).
+    var fs = 22 * Math.max(k, 0.32), ocupado = [], nomes = '';
+    lista.slice(0, 20).forEach(function (c) {
+      if (ocupado.length >= 12) return;
+      var x = c.p[0] + 10 * Math.max(k, 0.3), y = c.p[1] + 4 * Math.max(k, 0.3), w = c.nome.length * fs * 0.56, h = fs;
+      var caixa = [x, y - h * 0.8, x + w, y + h * 0.25];
+      if (ocupado.some(function (o) { return caixa[0] < o[2] && caixa[2] > o[0] && caixa[1] < o[3] && caixa[3] > o[1]; })) return;
+      ocupado.push(caixa);
+      nomes += '<text class="cid" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" style="font-size:' + fs.toFixed(1) + 'px;stroke-width:' + (4 * Math.max(k, 0.32)).toFixed(1) + 'px">' + esc(c.nome) + '</text>';
+    });
+    svg.innerHTML = ufs + siglas + bolhas + nomes;
+    el('fs-n-mapa').textContent = lista.length ? lista.length + ' cidade(s) em ' + Object.keys(porUf).length + ' estado(s)' + (l.length - comPos ? ' · ' + (l.length - comPos) + ' card(s) sem localização' : '') + '. Clique num estado para aproximar.' : 'Sem localização nos cards do filtro.';
+    // Botões de aproximação e lista das cidades
+    el('fs-mapa-zoom').innerHTML =
+      '<button type="button" data-zoom="dados"' + (zoomMapa === 'dados' ? ' aria-pressed="true"' : '') + '>Ajustar às cidades</button>' +
+      '<button type="button" data-zoom="brasil"' + (zoomMapa === 'brasil' ? ' aria-pressed="true"' : '') + '>Brasil inteiro</button>' +
+      (zoomMapa.indexOf('uf:') === 0 ? '<span>Estado: <b>' + esc(zoomMapa.slice(3)) + '</b></span>' : '');
+    var total = soma(l.filter(function (r) { return r.latitude && r.longitude; }), 'valorProposta');
+    el('fs-mapa-lista').innerHTML = lista.length ? '<table class="fs-tab"><thead><tr><th>Cidade</th><th class="num">Cards</th><th class="num">Aceitas</th><th class="num">Valor das propostas</th></tr></thead><tbody>' +
+      lista.map(function (c) { return '<tr data-cid="' + esc(c.k) + '"><td>' + esc(c.nome) + (c.uf ? ' / ' + esc(c.uf) : '') + '</td><td class="num">' + c.n + '</td><td class="num">' + c.aceitas + '</td><td class="num">' + BRL0.format(c.valor) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>Total · ' + lista.length + ' cidade(s)</td><td class="num">' + comPos + '</td><td class="num">' + lista.reduce(function (s, c) { return s + c.aceitas; }, 0) + '</td><td class="num">' + BRL0.format(total) + '</td></tr></tfoot></table>' : '';
   }
+  // Retângulo com folga em volta de uma área (mínimo de 18% do Brasil, para não aproximar demais).
+  function caixaComFolga(x0, y0, x1, y1, m) {
+    var minW = m.largura * 0.18, minH = m.altura * 0.18;
+    var w = Math.max(x1 - x0, minW), h = Math.max(y1 - y0, minH), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    w *= 1.25; h *= 1.25;
+    return [cx - w / 2, cy - h / 2, w, h];
+  }
+  function limitesDoCaminho(d) {
+    var nums = d.match(/-?\d+(\.\d+)?/g).map(Number), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (var i = 0; i + 1 < nums.length; i += 2) { x0 = Math.min(x0, nums[i]); x1 = Math.max(x1, nums[i]); y0 = Math.min(y0, nums[i + 1]); y1 = Math.max(y1, nums[i + 1]); }
+    return [x0, y0, x1, y1];
+  }
+  document.addEventListener('click', function (e) {
+    var z = e.target.closest('#fs-mapa-zoom [data-zoom]');
+    if (z) { zoomMapa = z.dataset.zoom; mapa(ultimoMapa); return; }
+    var u = e.target.closest('#fs-mapa path.uf');
+    if (u) { zoomMapa = zoomMapa === 'uf:' + u.dataset.uf ? 'dados' : 'uf:' + u.dataset.uf; mapa(ultimoMapa); }
+  });
+  // Passar o mouse numa cidade da lista destaca a bolha no mapa.
+  document.addEventListener('mouseover', function (e) {
+    var tr = e.target.closest('#fs-mapa-lista tr[data-cid]');
+    document.querySelectorAll('#fs-mapa circle.destaque').forEach(function (c) { c.classList.remove('destaque'); });
+    if (tr) { var c = document.querySelector('#fs-mapa circle[data-cid="' + CSS.escape(tr.dataset.cid) + '"]'); if (c) { c.classList.add('destaque'); c.parentNode.appendChild(c); } }
+  });
 
   // ---- cards abertos por mês ----
   function abertos(l) {
@@ -567,6 +681,58 @@
     opcoes();
     desenhar();
   }, function (e) { el('fs-resumo').textContent = 'Não foi possível carregar o Funil de Vendas Solar: ' + e.message; });
+})();
+</script>
+<script>
+/*
+ * Expandir quadro: cada quadro do Funil de Vendas Solar ganha o botão ⤢ no título. Aberto, ocupa a tela; fecha no ✕,
+ * com Esc ou clicando fora. Dentro do painel, a página pede ao iframe para ocupar a tela visível (mensagem 'foco').
+ */
+(function () {
+  var dentroDoPainel = window.parent !== window;
+  var fundo = document.createElement('div');
+  fundo.className = 'fs-fundo'; fundo.hidden = true;
+  document.body.appendChild(fundo);
+  var aberto = null;
+  function avisar(ativo) { if (dentroDoPainel) window.parent.postMessage({ tipo: 'foco', ativo: ativo }, window.location.origin); }
+  function botao(card) { return card.querySelector(':scope > h2 > .fs-expandir'); }
+  function fechar() {
+    if (!aberto) return;
+    var card = aberto, b = botao(card);
+    aberto = null;
+    card.classList.remove('fs-expandido');
+    document.documentElement.classList.remove('fs-foco');
+    fundo.hidden = true;
+    b.textContent = '⤢'; b.setAttribute('aria-label', 'Expandir o quadro ' + card.dataset.titulo); b.title = 'Expandir';
+    b.setAttribute('aria-expanded', 'false');
+    avisar(false);
+    b.focus({ preventScroll: true });
+  }
+  function abrir(card) {
+    if (aberto) fechar();
+    aberto = card;
+    var b = botao(card);
+    avisar(true);
+    card.classList.add('fs-expandido');
+    document.documentElement.classList.add('fs-foco');
+    fundo.hidden = false;
+    card.scrollTop = 0;
+    b.textContent = '✕'; b.setAttribute('aria-label', 'Fechar o quadro ' + card.dataset.titulo); b.title = 'Fechar (Esc)';
+    b.setAttribute('aria-expanded', 'true');
+    b.focus({ preventScroll: true });
+  }
+  document.querySelectorAll('.fs-card > h2').forEach(function (h) {
+    var card = h.parentNode;
+    card.dataset.titulo = h.textContent.trim();
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'fs-expandir'; b.textContent = '⤢'; b.title = 'Expandir';
+    b.setAttribute('aria-label', 'Expandir o quadro ' + card.dataset.titulo);
+    b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', function () { if (aberto === card) fechar(); else abrir(card); });
+    h.appendChild(b);
+  });
+  fundo.addEventListener('click', fechar);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && aberto) fechar(); });
 })();
 </script>
 </body>
