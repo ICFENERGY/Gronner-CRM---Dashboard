@@ -54,13 +54,13 @@ Um **painel web de gestão da ICF Energy** (energia solar) que junta, numa tela 
 | Aba | Endereço | Para quem / o que mostra |
 |---|---|---|
 | Visão Geral | `/` | Dashboard geral e Visão Executiva por etapa (funis, cards por mês, geografia). |
-| Vendas | `/#vendas` | Vendas fechadas (filtros Ano, Mês, Status, Vendedor, Cliente; indicadores, roscas, mapa, extrato, metas) e, no mesmo padrão, o Funil de Vendas: indicadores Em negociação, Propostas aceitas e Ganhos sem venda, roscas Etapas e Previsão de Fechamento e o Extrato · Funil de Vendas. |
+| Vendas | `/#vendas` | Vendas fechadas (filtros Ano, Mês, Status, Vendedor, Cliente; indicadores, roscas, mapa, extrato, metas) e, no mesmo padrão, o Funil de Vendas: indicadores Em negociação, Propostas aceitas e Ganhos sem venda, roscas Etapas e Previsão de Fechamento e o Extrato · Funil de Vendas. O Extrato geral tem o botão **Baixar Excel** (as vendas com os filtros e a ordem da tabela). |
 | Funil de Vendas Solar | `/#funil04` | Página própria no layout da página "Funil de Vendas" do Power BI: cards do funil 04 em negociação (e perdidos), com Tipo de projeto, Tipo de Negócio, Status, Negócios por analista, Previsão de Fechamento (rosca e cascata), Cidades (bolhas pela latitude/longitude do card), Cards Abertos por Mês, Calendário de previsão, Tarefas em andamento e Extrato Geral. |
 | Gestão de Usinas | `/#usinas` | Mapa e indicadores das usinas (SolarZ), farol diário. |
 | Engenharia | `/#engenharia` | Gestão diária (cards com problema + ação combinada), Acordos do dia, Colaboradores, Resumo por funil. |
 | Engenharia · Propostas | `/#propostas` | Controle das propostas criadas por engenheiro e por dia (relatório de propostas do Groner): período, status, vendedor, engenheiro, cliente; valores, tipo do negócio, modelo de inversor e placas. A Visão detalhada tem o botão **Baixar Excel** (as propostas filtradas, com as colunas da tabela e a linha Total). |
 | Custos de licenças | link (não é aba) | Botão no topo que abre o ICF Custo (https://icfcusto.vercel.app/#inicio, repositório ICFENERGY/Custos-valores) numa nova guia; o endereço antigo `/#custos` também leva para lá. Definido em `src/App.tsx` (`href` no item da aba; o `Layout` desenha um link em vez de botão). A página espelho `/custos` e a rota `/api/custos-licencas` (`server/custosLicencas.js`) continuam publicadas, mas fora do menu. |
-| Engenharia - Pieta | `/#pieta` | SLA de atendimento dos chamados da Pieta. |
+| Engenharia - Pieta | `/#pieta` | SLA de atendimento dos chamados da Pieta. O quadro "SLA atendido × extrapolado por mês" tem o botão **Baixar Excel** (aba com o resumo por mês e aba com os chamados finalizados, com os filtros da tela). |
 
 ---
 
@@ -328,6 +328,7 @@ Express em `server/app.js`. Localmente roda em `localhost:3001` (`server/index.j
 | `GET /api/indicadores/funil-vendas` | idem (`montarFunilVendas`) | Funil de Vendas dentro da aba Vendas (`funil-vendas.js`) e aba Funil de Vendas Solar (`public/funil04`) |
 | `GET /api/indicadores/propostas-engenharia` | idem + `propostasEngenharia.js` | Aba Engenharia · Propostas |
 | `POST /api/indicadores/propostas-engenharia/excel` | idem (`gerarDetalheXlsx`) | Excel da Visão detalhada; corpo `{ codigos: [...] }` com os números das propostas, na ordem da tabela |
+| `POST /api/indicadores/planilha` | `planilha.js` | Excel genérico: a tela manda a tabela que já mostra (`{ nome, abas: [{ nome, colunas, linhas, rodape }] }`) e recebe o .xlsx; usado pela Pieta (SLA por mês) e pelo Extrato geral de Vendas. Não lê o banco. Script da tela: `public/ui/planilha.js` (`baixarPlanilha`). |
 | `GET /api/indicadores/status` | idem | Totais, última carga e lacunas de cada lista |
 | `GET/PUT /api/indicadores/metas/:id` | idem | Metas por vendedor (aba Vendas) |
 | `GET /api/indicadores/engenharia/gestao` | idem + `engenhariaGestao.js` | Gestão diária |

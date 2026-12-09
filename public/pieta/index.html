@@ -141,6 +141,11 @@
   .panel h2{font-size:13.5px; font-weight:600; color:var(--fg)}
   .panel .hint{font-size:11.5px; color:var(--muted-2); margin-top:2px}
   .panel-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+  .btn-xls{height:28px; padding:0 12px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; border-radius:4px; border:1px solid #1d6f42; background:#1d6f42; color:#fff; white-space:nowrap}
+  .btn-xls:hover{filter:brightness(1.1)}
+  .btn-xls:disabled{opacity:.6; cursor:wait}
+  .btn-xls:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .panel-head .head-dir{display:flex; align-items:center; gap:8px}
   .count-badge{font-family:var(--font-mono); font-size:11px; color:var(--muted); background:var(--bg2); border:1px solid var(--border); border-radius:20px; padding:2px 9px}
   .empty-state{font-size:12.5px; color:var(--muted-2); padding:18px 4px; text-align:center}
 
@@ -203,6 +208,7 @@
   html.embed header.top{justify-content:flex-start; margin-bottom:12px}
   html.embed header.top > div{text-align:left !important}
 </style>
+<script src="/ui/planilha.js" defer></script>
 <link rel="stylesheet" href="/ui/icf.css">
 <link rel="stylesheet" href="/pieta/visual.css">
 </head>
@@ -326,7 +332,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>SLA atendido × extrapolado por mês</h2>
-          <span class="count-badge" id="monthBadge">—</span>
+          <span class="head-dir"><span class="count-badge" id="monthBadge">—</span><button type="button" class="btn-xls" id="baixarSlaMes" title="Baixa o resumo por mês e os chamados finalizados, com os filtros acima">Baixar Excel</button></span>
         </div>
         <div class="chart-scroll">
           <svg id="monthChart" height="230" viewBox="0 0 920 230" preserveAspectRatio="xMinYMin meet" style="min-width:820px; width:100%"></svg>
@@ -844,6 +850,31 @@ function aplicarDados(rows){
 }
 
 [selCliente, selAno, selMes, selAberto].forEach(sel => sel.addEventListener('change', render));
+
+// Baixar Excel do "SLA atendido × extrapolado por mês": resumo por mês + chamados finalizados, com os filtros da tela.
+document.getElementById('baixarSlaMes').addEventListener('click', (e) => {
+  const finalizados = getFiltered().filter(r => r.finalizado);
+  if (!finalizados.length) { window.alert('Nenhum chamado finalizado com os filtros escolhidos.'); return; }
+  const porMes = {};
+  finalizados.forEach(r => { const m = porMes[r.mes] = porMes[r.mes] || { at: 0, ex: 0 }; if (r.sla <= SLA_LIMITE) m.at++; else m.ex++; });
+  const meses = Object.keys(porMes).sort();
+  const at = meses.reduce((s, m) => s + porMes[m].at, 0), ex = meses.reduce((s, m) => s + porMes[m].ex, 0);
+  const chamados = [...finalizados].sort((a, b) => a.mes.localeCompare(b.mes) || a.cliente.localeCompare(b.cliente, 'pt-BR'));
+  window.baixarPlanilha({
+    nome: 'pieta-sla-por-mes',
+    abas: [
+      { nome: 'SLA por mês',
+        colunas: [{ titulo: 'Mês', largura: 12 }, { titulo: `Atendidos (até ${SLA_LIMITE} dias)`, tipo: 'numero', largura: 22 }, { titulo: `Extrapolados (mais de ${SLA_LIMITE} dias)`, tipo: 'numero', largura: 26 },
+          { titulo: 'Total finalizados', tipo: 'numero', largura: 18 }, { titulo: '% atendido', tipo: 'pct', largura: 12 }],
+        linhas: meses.map(m => { const v = porMes[m], t = v.at + v.ex; return [m, v.at, v.ex, t, t ? v.at / t : null]; }),
+        rodape: ['Total', at, ex, at + ex, (at + ex) ? at / (at + ex) : null] },
+      { nome: 'Chamados finalizados',
+        colunas: [{ titulo: 'Cliente', largura: 36 }, { titulo: 'Ano', largura: 8 }, { titulo: 'Mês', largura: 10 }, { titulo: 'Distribuidora', largura: 18 }, { titulo: 'Estado', largura: 8 },
+          { titulo: 'SLA (dias)', tipo: 'numero', largura: 11 }, { titulo: 'Situação do SLA', largura: 16 }],
+        linhas: chamados.map(r => [r.cliente, r.ano, r.mes, r.distribuidora || null, r.estado || null, r.sla, r.sla <= SLA_LIMITE ? 'Atendido' : 'Extrapolado']) },
+    ],
+  }, e.currentTarget);
+});
 document.getElementById('clearFilters').addEventListener('click', () => {
   selCliente.value = 'Todos'; selAno.value = 'Todos'; selMes.value = 'Todos'; selAberto.value = 'Todos';
   selectedStatuses = new Set();

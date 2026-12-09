@@ -7,6 +7,7 @@
  *   POST /api/indicadores/funil-vendas/extrato  Excel do Extrato Geral (aba Funil de Vendas Solar); corpo { codigos: [...] }
  *   GET /api/indicadores/propostas-engenharia  propostas criadas (por engenheiro e dia) — aba Engenharia · Propostas
  *   POST /api/indicadores/propostas-engenharia/excel  Excel da Visão detalhada (aba Engenharia · Propostas); corpo { codigos: [...] }
+ *   POST /api/indicadores/planilha  Excel da tabela que a tela manda (Pieta: SLA por mês; Vendas: Extrato geral) — server/planilha.js
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
  *   GET /api/indicadores/status      totais, data da última carga e lacunas de cada lista
@@ -38,6 +39,7 @@ import { lerPietaParaSla, montarChamadosSla, resumoDaCobertura } from './pietaSl
 import { buscarPorCodigo, chaveAcao, diaBrasilia, ENTIDADE_ACOES, calendarioColaboradores, juntarAcoes, metricasColaboradores, montarAcordos, previsaoColaboradores, montarGestao, registroAcordo, resumoGestao, validarAcao } from './engenhariaGestao.js'
 import { registrarNoGroner } from './gronerAcoes.js'
 import { gerarDetalheXlsx, montarPropostasEngenharia } from './propostasEngenharia.js'
+import { gerarPlanilhaXlsx, validarPlanilha } from './planilha.js'
 import { gerarExtratoXlsx, montarLinhasExtrato } from './extratoFunil.js'
 import prazosArquivo from './data/sla-etapas.json' with { type: 'json' }
 
@@ -180,6 +182,19 @@ export function createIndicadoresRouter({
       const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
       res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
       res.set('Content-Disposition', `attachment; filename="engenharia-propostas-${hoje}.xlsx"`)
+      res.set('Cache-Control', 'no-store')
+      res.send(arquivo)
+    } catch (err) { responderErro(res, err) }
+  })
+
+  // Excel genérico: a tela manda a tabela que já mostra (com os filtros dela); aqui só se monta o arquivo.
+  router.post('/planilha', async (req, res) => {
+    try {
+      const def = validarPlanilha(req.body)
+      const arquivo = await gerarPlanilhaXlsx(def)
+      const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
+      res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      res.set('Content-Disposition', `attachment; filename="${def.nome}-${hoje}.xlsx"`)
       res.set('Cache-Control', 'no-store')
       res.send(arquivo)
     } catch (err) { responderErro(res, err) }
