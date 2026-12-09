@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { CaixaSelecao } from '../../components/CaixaSelecao'
 import type { UsinaRaw, UsinasRawResponse } from '../../api/types'
 import { DetailRow, Modal } from '../../components/Modal'
 import { currency, decimal } from '../../lib/palette'
@@ -106,20 +107,10 @@ function MapaBrasil({ usinas }: { usinas: UsinaRaw[] }) {
 const opcoes = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => Boolean(x && x.trim())))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 const sem = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-function Seletor({ rotulo, valor, onMudar, itens }: { rotulo: string; valor: string; onMudar: (v: string) => void; itens: string[] }) {
-  return (
-    <label className="min-w-0">
-      <span className="sr-only">{rotulo}</span>
-      <select value={valor} onChange={(e) => onMudar(e.target.value)}
-        className="h-9 w-full rounded-[9px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-sm text-[var(--text-primary)] focus:border-icf-green focus:outline-none">
-        <option value="">{rotulo}: Todos</option>
-        {itens.map((i) => <option key={i} value={i}>{i}</option>)}
-      </select>
-    </label>
-  )
-}
-
-const FILTROS_VAZIOS = { busca: '', uf: '', cidade: '', concessionaria: '', classe: '', status: '' }
+// UF, Cidade, Concessionária, Classe e Status: caixas de seleção (várias opções; nada marcado = todos).
+type Filtros = { busca: string; uf: string[]; cidade: string[]; concessionaria: string[]; classe: string[]; status: string[] }
+const FILTROS_VAZIOS: Filtros = { busca: '', uf: [], cidade: [], concessionaria: [], classe: [], status: [] }
+const passa = (marcados: string[], v: string | null | undefined) => !marcados.length || (v != null && marcados.includes(v))
 
 function EtiquetaStatus({ s }: { s: StatusDesempenho }) {
   return (
@@ -131,23 +122,23 @@ function EtiquetaStatus({ s }: { s: StatusDesempenho }) {
 }
 
 function TabelaCompleta({ usinas, rodapeDireita, onAbrir }: { usinas: UsinaRaw[]; rodapeDireita: string; onAbrir: (u: UsinaRaw) => void }) {
-  const [f, setF] = useState(FILTROS_VAZIOS)
-  const muda = (k: keyof typeof FILTROS_VAZIOS) => (v: string) => setF((x) => ({ ...x, [k]: v }))
-  const ativos = Object.values(f).some(Boolean)
+  const [f, setF] = useState<Filtros>(FILTROS_VAZIOS)
+  const muda = (k: Exclude<keyof Filtros, 'busca'>) => (v: string[]) => setF((x) => ({ ...x, [k]: v }))
+  const ativos = !!f.busca || f.uf.length + f.cidade.length + f.concessionaria.length + f.classe.length + f.status.length > 0
   const base = useMemo(() => [...usinas].sort((a, b) => (a.fonte === 'solarz' ? 0 : 1) - (b.fonte === 'solarz' ? 0 : 1) || (b.potenciaKwp ?? -1) - (a.potenciaKwp ?? -1) || a.nome.localeCompare(b.nome, 'pt-BR')), [usinas])
   const filtradas = base.filter((u) => {
-    if (f.uf && ufValida(u.estado) !== f.uf) return false
-    if (f.cidade && u.cidade !== f.cidade) return false
-    if (f.concessionaria && u.concessionaria !== f.concessionaria) return false
-    if (f.classe && u.classe !== f.classe) return false
-    if (f.status && statusDe(u) !== f.status) return false
+    if (!passa(f.uf, ufValida(u.estado))) return false
+    if (!passa(f.cidade, u.cidade)) return false
+    if (!passa(f.concessionaria, u.concessionaria)) return false
+    if (!passa(f.classe, u.classe)) return false
+    if (!passa(f.status, statusDe(u))) return false
     if (f.busca) {
       const q = sem(f.busca)
       if (![u.nome, u.cliente, u.cidade].some((x) => x && sem(x).includes(q))) return false
     }
     return true
   })
-  const cidades = opcoes(usinas.filter((u) => !f.uf || ufValida(u.estado) === f.uf).map((u) => u.cidade))
+  const cidades = opcoes(usinas.filter((u) => passa(f.uf, ufValida(u.estado))).map((u) => u.cidade))
   const th = 'sticky top-0 z-10 whitespace-nowrap bg-[var(--surface-hover)] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]'
   const td = 'max-w-[13rem] truncate whitespace-nowrap border-b border-[var(--border)] px-3 py-2.5'
   const colunas = ['Usina', 'Cliente', 'Cidade', 'UF', 'Potência (kWp)', 'Mês/ano', 'Geração (kWh)', 'Desemp. mês', 'Status']
@@ -156,14 +147,15 @@ function TabelaCompleta({ usinas, rodapeDireita, onAbrir }: { usinas: UsinaRaw[]
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_repeat(5,minmax(0,1fr))_auto]">
         <label className="min-w-0">
           <span className="sr-only">Buscar usina, cliente ou cidade</span>
-          <input value={f.busca} onChange={(e) => muda('busca')(e.target.value)} placeholder="Buscar usina, cliente ou cidade…"
+          <input value={f.busca} onChange={(e) => { const busca = e.target.value; setF((x) => ({ ...x, busca })) }} placeholder="Buscar usina, cliente ou cidade…"
             className="h-9 w-full rounded-[9px] border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-icf-green focus:outline-none" />
         </label>
-        <Seletor rotulo="UF" valor={f.uf} onMudar={(v) => setF((x) => ({ ...x, uf: v, cidade: '' }))} itens={opcoes(usinas.map((u) => ufValida(u.estado)))} />
-        <Seletor rotulo="Cidade" valor={f.cidade} onMudar={muda('cidade')} itens={cidades} />
-        <Seletor rotulo="Concessionária" valor={f.concessionaria} onMudar={muda('concessionaria')} itens={opcoes(usinas.map((u) => u.concessionaria))} />
-        <Seletor rotulo="Classe" valor={f.classe} onMudar={muda('classe')} itens={opcoes(usinas.map((u) => u.classe))} />
-        <Seletor rotulo="Status" valor={f.status} onMudar={muda('status')} itens={[...STATUS_DESEMPENHO]} />
+        <CaixaSelecao rotulo="UF" valores={f.uf} itens={opcoes(usinas.map((u) => ufValida(u.estado)))}
+          onMudar={(v) => setF((x) => ({ ...x, uf: v, cidade: x.cidade.filter((c) => usinas.some((u) => u.cidade === c && passa(v, ufValida(u.estado)))) }))} />
+        <CaixaSelecao rotulo="Cidade" valores={f.cidade} onMudar={muda('cidade')} itens={cidades} />
+        <CaixaSelecao rotulo="Concessionária" valores={f.concessionaria} onMudar={muda('concessionaria')} itens={opcoes(usinas.map((u) => u.concessionaria))} />
+        <CaixaSelecao rotulo="Classe" valores={f.classe} onMudar={muda('classe')} itens={opcoes(usinas.map((u) => u.classe))} />
+        <CaixaSelecao rotulo="Status" valores={f.status} onMudar={muda('status')} itens={[...STATUS_DESEMPENHO]} />
         <button type="button" onClick={() => setF(FILTROS_VAZIOS)} disabled={!ativos}
           className="h-9 whitespace-nowrap rounded-[9px] border border-[var(--border-strong)] px-3.5 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-50">
           Limpar filtros

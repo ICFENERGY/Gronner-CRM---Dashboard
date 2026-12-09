@@ -7,7 +7,7 @@
 (function () {
   var BASE = '/api/indicadores/engenharia';
   var CHAVE_CODIGO = 'indicadores-metas-codigo';
-  var S = { usuarios: [], salvando: {}, atrasoAberto: {}, extras: {}, buscando: null, dados: null, carregando: false, erro: null, abertos: {}, grupos: {}, f: { funil: 'all', etapa: 'all', ano: 'all', mes: 'all', situacao: 'discutir', busca: '', semAcao: false } };
+  var S = { usuarios: [], salvando: {}, atrasoAberto: {}, extras: {}, buscando: null, dados: null, carregando: false, erro: null, abertos: {}, grupos: {}, f: { funil: [], etapa: [], ano: [], mes: [], situacao: ['discutir'], busca: '', semAcao: false } };
   var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   var BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
   var ROTULO = { late: 'Atrasado', risk: 'Em risco', cobrar: 'Cobrar', ok: 'No prazo', repouso: 'Repouso' };
@@ -107,13 +107,14 @@
     // Buscando, acha o card em qualquer funil e situação: os outros filtros não valem.
     if (busca) return base.filter(function (i) { return c ? String(i.codigo) === c || String(i.codigo).indexOf(busca) >= 0 : String(i.codigo).indexOf(busca) >= 0 || String(i.nome || '').toLowerCase().indexOf(busca) >= 0; });
     return base.filter(function (i) {
-      if (f.funil !== 'all' && i.funil !== f.funil) return false;
-      if (f.etapa !== 'all' && i.etapa !== f.etapa) return false;
-      if (f.ano !== 'all' && String(i.ano) !== f.ano) return false;
-      if (f.mes !== 'all' && String(i.mes) !== f.mes) return false;
+      // Caixas de seleção: listas de valores marcados ([] = todos).
+      if (f.funil.length && f.funil.indexOf(i.funil) < 0) return false;
+      if (f.etapa.length && f.etapa.indexOf(i.etapa) < 0) return false;
+      if (f.ano.length && f.ano.indexOf(String(i.ano)) < 0) return false;
+      if (f.mes.length && f.mes.indexOf(String(i.mes)) < 0) return false;
       // Buscando por código ou cliente, acha o card em qualquer situação (no prazo, estoque etc.), não só os atrasados.
-      if (!busca && f.situacao === 'discutir' && ['late', 'risk', 'cobrar'].indexOf(i.status) < 0) return false;
-      if (!busca && ['late', 'risk', 'cobrar', 'repouso', 'ok'].indexOf(f.situacao) >= 0 && i.status !== f.situacao) return false;
+      // Situação: passa se bater com qualquer uma marcada ("Para discutir" = atrasados, em risco e cobrança vencida).
+      if (!busca && f.situacao.length && !f.situacao.some(function (s) { return s === 'discutir' ? ['late', 'risk', 'cobrar'].indexOf(i.status) >= 0 : i.status === s; })) return false;
       if (!busca && f.semAcao && i.acao) return false;
       if (busca && String(i.codigo).indexOf(busca) < 0 && String(i.nome || '').toLowerCase().indexOf(busca) < 0) return false;
       return true;
@@ -133,22 +134,22 @@
     var funis = {};
     itens.forEach(function (i) { funis[i.funil] = i.funilNome; });
     var opcoes = '<option value="all">Todos os funis</option>' + Object.keys(funis).sort().map(function (k) {
-      return '<option value="' + k + '"' + (S.f.funil === k ? ' selected' : '') + '>' + k + ' · ' + esc(funis[k]) + '</option>';
+      return '<option value="' + k + '">' + k + ' · ' + esc(funis[k]) + '</option>';
     }).join('');
     // A etapa depende do funil escolhido; ano e mês vêm da abertura do card.
     var etapas = {}, anos = {};
     itens.forEach(function (i) {
-      if (S.f.funil === 'all' || i.funil === S.f.funil) etapas[i.etapa] = true;
+      if (!S.f.funil.length || S.f.funil.indexOf(i.funil) >= 0) etapas[i.etapa] = true;
       if (i.ano) anos[i.ano] = true;
     });
     var opEtapa = '<option value="all">Todas as etapas</option>' + Object.keys(etapas).sort().map(function (e) {
-      return '<option value="' + esc(e) + '"' + (S.f.etapa === e ? ' selected' : '') + '>' + esc(e) + '</option>';
+      return '<option value="' + esc(e) + '">' + esc(e) + '</option>';
     }).join('');
     var opAno = '<option value="all">Todos</option>' + Object.keys(anos).sort().reverse().map(function (a) {
-      return '<option value="' + a + '"' + (S.f.ano === a ? ' selected' : '') + '>' + a + '</option>';
+      return '<option value="' + a + '">' + a + '</option>';
     }).join('');
     var opMes = '<option value="all">Todos</option>' + MESES.map(function (m, k) {
-      return '<option value="' + (k + 1) + '"' + (S.f.mes === String(k + 1) ? ' selected' : '') + '>' + m + '</option>';
+      return '<option value="' + (k + 1) + '">' + m + '</option>';
     }).join('');
     var sit = [['discutir', 'Para discutir (atrasados, em risco, cobrar)'], ['late', 'Atrasados'], ['risk', 'Em risco'], ['cobrar', 'Cobrança vencida'], ['repouso', 'Estoque a limpar'], ['ok', 'No prazo'], ['all', 'Todos']];
     return '' +
@@ -165,7 +166,7 @@
       '<label class="eng-field"><span>Etapa</span><select id="ge-etapa">' + opEtapa + '</select></label>' +
       '<label class="eng-field"><span>Ano</span><select id="ge-ano">' + opAno + '</select></label>' +
       '<label class="eng-field"><span>Mês</span><select id="ge-mes">' + opMes + '</select></label>' +
-      '<label class="eng-field"><span>Situação</span><select id="ge-sit">' + sit.map(function (s) { return '<option value="' + s[0] + '"' + (S.f.situacao === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="eng-field"><span>Situação</span><select id="ge-sit">' + sit.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="eng-field"><span>&nbsp;</span><span style="display:flex;gap:6px;align-items:center;font-size:13px;text-transform:none;letter-spacing:normal"><input id="ge-sem" type="checkbox"' + (S.f.semAcao ? ' checked' : '') + '> Só sem ação combinada</span></label>' +
       '<button id="ge-atualizar" class="eng-clear-btn" type="button">Atualizar</button>' +
       '</div></section>';
@@ -308,11 +309,24 @@
   function ligar(el) {
     var q = function (id) { return document.getElementById(id); };
     q('ge-busca').oninput = function () { S.f.busca = this.value; buscarCodigo(); desenhar(); };
-    q('ge-funil').onchange = function () { S.f.funil = this.value; S.f.etapa = 'all'; desenhar(); };
-    q('ge-etapa').onchange = function () { S.f.etapa = this.value; desenhar(); };
-    q('ge-ano').onchange = function () { S.f.ano = this.value; desenhar(); };
-    q('ge-mes').onchange = function () { S.f.mes = this.value; desenhar(); };
-    q('ge-sit').onchange = function () { S.f.situacao = this.value; desenhar(); };
+    // Funil, Etapa, Ano, Mês e Situação são caixas de seleção (várias opções).
+    var CF = window.CaixaFiltro;
+    CF.aplicar(q('ge-funil'), { valores: S.f.funil });
+    CF.aplicar(q('ge-etapa'), { valores: S.f.etapa });
+    CF.aplicar(q('ge-ano'), { valores: S.f.ano });
+    CF.aplicar(q('ge-mes'), { valores: S.f.mes });
+    CF.aplicar(q('ge-sit'), { valores: S.f.situacao });
+    q('ge-funil').onchange = function () {
+      S.f.funil = CF.valores(this);
+      // Etapas que não existem nos funis marcados saem do filtro.
+      var ok = {}; S.dados.itens.forEach(function (i) { if (!S.f.funil.length || S.f.funil.indexOf(i.funil) >= 0) ok[i.etapa] = true; });
+      S.f.etapa = S.f.etapa.filter(function (e) { return ok[e]; });
+      desenhar();
+    };
+    q('ge-etapa').onchange = function () { S.f.etapa = CF.valores(this); desenhar(); };
+    q('ge-ano').onchange = function () { S.f.ano = CF.valores(this); desenhar(); };
+    q('ge-mes').onchange = function () { S.f.mes = CF.valores(this); desenhar(); };
+    q('ge-sit').onchange = function () { S.f.situacao = CF.valores(this); desenhar(); };
     q('ge-sem').onchange = function () { S.f.semAcao = this.checked; desenhar(); };
     q('ge-atualizar').onclick = function () { carregar(true); };
     el.querySelectorAll('.ge-gh').forEach(function (b) {

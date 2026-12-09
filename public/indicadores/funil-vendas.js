@@ -70,10 +70,10 @@
 
   // Vendedor e Cliente do topo valem também aqui.
   function daPagina() {
-    var vendedor = (el('es-f-vendedor') || {}).value || '';
+    var vendedores = window.CaixaFiltro ? CaixaFiltro.valores(el('es-f-vendedor')) : [];
     var cliente = ((el('es-f-cliente') || {}).value || '').trim();
     return (S.dados || []).filter(function (r) {
-      if (vendedor && r.vendedor !== vendedor) return false;
+      if (vendedores.length && vendedores.indexOf(r.vendedor) < 0) return false;
       if (cliente && semAcento(r.nome).indexOf(semAcento(cliente)) < 0) return false;
       return true;
     });
@@ -126,11 +126,11 @@
   function desenharExtrato() {
     if (!S.dados || !el('fv-tbody')) return;
     var hoje = hojeIso();
-    var mostrar = el('fv-mostrar').value, etapa = el('fv-etapa').value, agrupar = el('fv-agrupar').checked;
+    var mostrar = el('fv-mostrar').value, etapas = window.CaixaFiltro ? CaixaFiltro.valores(el('fv-etapa')) : [], agrupar = el('fv-agrupar').checked;
     el('fv-etapa').disabled = mostrar !== 'negociacao';
     var linhas = daPagina().filter(function (r) {
       if (mostrar === 'ganhos') return r.fase === 'ganho' && !r.temVenda;
-      return r.fase === 'negociacao' && (!etapa || limpo(r.etapa) === etapa);
+      return r.fase === 'negociacao' && (!etapas.length || etapas.indexOf(limpo(r.etapa)) >= 0);
     });
     var total = soma(linhas);
     var comVendedor = !agrupar, colunas = comVendedor ? 8 : 7;

@@ -4,7 +4,7 @@
  * por cor do prazo (no prazo / atenção / vencido) e a taxa de conclusão dos acordos.
  */
 (function () {
-  var S = { dados: null, carregando: false, erro: null, dias: 14, quem: 'todos', cor: null };
+  var S = { dados: null, carregando: false, erro: null, dias: 14, quem: [], cor: null };
   var SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -116,7 +116,7 @@
   function somaDia(cal, i) {
     var t = { verde: 0, amarelo: 0, vermelho: 0, resolvidos: 0, vencem: 0 };
     cal.colaboradores.forEach(function (c) {
-      if (S.quem !== 'todos' && c.chave !== S.quem) return;
+      if (S.quem.length && S.quem.indexOf(c.chave) < 0) return;
       var x = c.porDia[i];
       t.verde += x.verde; t.amarelo += x.amarelo; t.vermelho += x.vermelho; t.resolvidos += x.resolvidos || 0; t.vencem += x.vencem || 0;
     });
@@ -130,7 +130,7 @@
   function cardsPorCor() {
     var t = { verde: [], amarelo: [], vermelho: [] };
     (S.dados.colaboradores || []).forEach(function (c) {
-      if (S.quem !== 'todos' && c.chave !== S.quem) return;
+      if (S.quem.length && S.quem.indexOf(c.chave) < 0) return;
       c.abertos.forEach(function (a) { if (t[a.cor]) t[a.cor].push({ a: a, nome: c.nome }); });
     });
     return t;
@@ -201,8 +201,8 @@
     });
     var hi = cal.dias.indexOf(hoje), hv = hi >= 0 ? vals[hi] : null;
     var resumo = hv ? 'Hoje (' + br(hoje) + '): <b>' + (hv.verde + hv.amarelo + hv.vermelho) + '</b> cards em aberto — <b style="color:var(--eng-green)">' + hv.verde + ' no prazo</b>, <b style="color:#b8860b">' + hv.amarelo + ' atenção</b>, <b style="color:var(--eng-red)">' + hv.vermelho + ' venceu ou estourou</b>.' : '';
-    var op = '<option value="todos"' + (S.quem === 'todos' ? ' selected' : '') + '>Todos</option>' + cal.colaboradores.map(function (c) {
-      return '<option value="' + esc(c.chave) + '"' + (S.quem === c.chave ? ' selected' : '') + '>' + esc(c.nome) + '</option>';
+    var op = '<option value="todos">Todos</option>' + cal.colaboradores.map(function (c) {
+      return '<option value="' + esc(c.chave) + '">' + esc(c.nome) + '</option>';
     }).join('');
     return '<div class="co-cal"><div class="eng-panel-head"><h3>Cards por dia: no prazo, atenção e venceu</h3><span class="eng-panel-note">cards com acordo em aberto no fim de cada dia' + (prev ? ' · próximos 7 dias: previsão' : '') + '</span>' +
       '<select id="co-quem" class="eng-field" aria-label="Colaborador">' + op + '</select><button type="button" class="eng-clear-btn co-pdf">Exportar PDF</button></div>' +
@@ -256,7 +256,8 @@
     var pdf = el.querySelector('.co-pdf');
     if (pdf) pdf.onclick = function () { exportarPdf(pdf); };
     var qu = el.querySelector('#co-quem');
-    if (qu) qu.onchange = function () { S.quem = qu.value; repintar(); };
+    // Colaborador é caixa de seleção (várias pessoas).
+    if (qu) { window.CaixaFiltro.aplicar(qu, { valores: S.quem }); qu.onchange = function () { S.quem = window.CaixaFiltro.valores(qu); repintar(); }; }
     el.querySelectorAll('.co-fcor').forEach(function (b) {
       b.onclick = function () { S.cor = b.dataset.cor && S.cor !== b.dataset.cor ? b.dataset.cor : null; repintar(); };
     });
@@ -342,12 +343,12 @@
       if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ('Erro ' + r.status)); });
       return r.json();
     }).then(function (d) {
-      var quem = cal.colaboradores.filter(function (c) { return S.quem === 'todos' || c.chave === S.quem; });
+      var quem = cal.colaboradores.filter(function (c) { return !S.quem.length || S.quem.indexOf(c.chave) >= 0; });
       var box = document.getElementById('co-print');
       if (!box) { box = document.createElement('div'); box.id = 'co-print'; document.body.appendChild(box); }
       box.innerHTML = quem.map(function (c) { return paginaPdf(c, d.itens, cal, de, ate); }).join('');
       var titulo = document.title;
-      document.title = 'Acordos-' + (S.quem === 'todos' ? 'Colaboradores' : quem[0].nome.replace(/\s+/g, '-')) + '-' + de + '_a_' + ate;
+      document.title = 'Acordos-' + (quem.length !== 1 ? 'Colaboradores' : quem[0].nome.replace(/\s+/g, '-')) + '-' + de + '_a_' + ate;
       document.body.classList.add('co-imprimindo');
       var fim = function () { document.body.classList.remove('co-imprimindo'); document.title = titulo; window.removeEventListener('afterprint', fim); };
       window.addEventListener('afterprint', fim);
