@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICF Energy · Custos e arquitetura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#132D46;--navy-d:#0C1E31;--green:#01C38E;
+  --bg:#F3F6F9;--card:#FFFFFF;--ink:#132D46;--mut:#5B6F82;--line:#D9E1E8;--soft:#EDF2F6;
+  --pos:#018F68;--neg:#C0392B;--warn:#B77900;--warn-bg:#FFF4D6;--inp:#FFFFFF;
+  --hoje:#132D46;--fut:#01C38E;--node:#FFFFFF;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0C1E31;--card:#132D46;--ink:#EAF2F8;--mut:#9DB2C6;--line:#27455F;--soft:#0F2740;
+  --pos:#01C38E;--neg:#FF8A7A;--warn:#FFC857;--warn-bg:#3A3210;--inp:#0F2740;
+  --hoje:#7FA6C9;--fut:#01C38E;--node:#16334F;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Poppins,Arial,Helvetica,sans-serif}
+header{background:var(--navy-d);color:#fff;border-bottom:3px solid var(--green)}
+.hd{max-width:1240px;margin:0 auto;padding:16px 16px 0}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand b{font-size:20px;font-weight:700;letter-spacing:.3px}.brand b span{color:var(--green)}
+.brand small{color:#B9C9D8;font-size:13px}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav button{font:inherit;font-weight:500;color:#C9D6E2;background:transparent;border:0;border-radius:8px 8px 0 0;padding:9px 14px;cursor:pointer;white-space:nowrap}
+nav button:hover{color:#fff}
+nav button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:inset 0 3px 0 var(--green)}
+nav .sep{width:1px;background:#27455F;margin:8px 6px}
+main{max-width:1240px;margin:0 auto;padding:22px 16px 60px}
+section.tab{display:none}section.tab.on{display:block}
+h2{font-size:17px;font-weight:600;margin:0 0 4px}
+h3{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.lead{color:var(--mut);margin:0 0 18px;max-width:880px}
+.home{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+.home>*{min-width:0}
+@media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stack>*+*{margin-top:18px}
+/* visão geral */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
+.seg button{border:0;border-radius:0;background:var(--card);padding:7px 14px;font-weight:500;color:var(--mut)}
+.seg button.on{background:var(--green);color:#0C1E31;font-weight:600}
+#fin{min-width:820px}#fin td,#fin th{padding:8px 12px}
+#fin tr.sec td{background:var(--soft);font-weight:600;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);border-left:4px solid var(--green)}
+#fin tr.sub td{font-weight:600;border-top:2px solid var(--line);background:var(--soft)}
+#fin tr.tot td{font-weight:700;font-size:15px;background:var(--navy);color:#fff;border:0}
+#fin tr.tot td.n{color:var(--green)}
+#fin td.it small{display:block;color:var(--mut);font-size:11px}
+#fin tr.gap td{border:0;padding:5px}
+/* variáveis */
+.vsh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.vsh h3{margin:0}
+#vsum{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;color:var(--mut)}
+.chip b{color:var(--ink);font-weight:600;margin-left:6px}
+.vtot{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:640px){.vtot{grid-template-columns:1fr}}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.gh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);border-left:4px solid var(--green)}
+.gh b{font-size:15px;font-weight:600;flex:1;min-width:160px}
+.gh .gs{font-size:12px;color:var(--mut)}.gh .gs strong{color:var(--ink);font-weight:600}
+.vt{min-width:860px;table-layout:fixed}.vt th.c5{width:190px}.vt th.c6{width:48px}.vt th,.vt td{padding:8px 16px}
+.vt th.c1{width:30%}.vt th.c2{width:150px}.vt th.c3{width:170px}
+.vt td.use{white-space:normal;color:var(--mut);font-size:12px}
+.vt input.num{font-size:15px;max-width:130px}
+.vt td.imp{text-align:right;font-weight:600}
+.gf{padding:8px 16px}
+.tp{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;border-radius:20px;padding:1px 8px;margin-left:8px;background:var(--soft);color:var(--mut)}
+input,select{font:inherit;color:inherit;background:var(--inp);border:1px solid var(--line);border-radius:7px;padding:5px 8px;width:100%}
+input:focus,select:focus{outline:2px solid var(--green);outline-offset:0;border-color:var(--green)}
+input.num{text-align:right;font-weight:600}
+input.ghost{border-color:transparent;background:transparent;padding-left:2px}
+input.ghost:hover{border-color:var(--line)}
+.bad{border-color:var(--neg)!important}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px}
+button.p{background:var(--green);border-color:var(--green);color:#0C1E31;font-weight:600}
+button.x{padding:0;border:0;background:transparent;color:var(--mut);font-size:13px;line-height:1}
+button.x:hover{color:var(--neg)}
+button.lnk{border:0;background:transparent;color:var(--pos);padding:2px 0;font-size:12px;font-weight:500}
+/* indicadores */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kpis.sm{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1100px){.kpis.sm{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.kpis,.kpis.sm{grid-template-columns:1fr}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi.main{border-top:3px solid var(--navy)}.kpi.fut{border-top:3px solid var(--green)}
+.kpi.hl{background:var(--navy);border-color:var(--navy);color:#fff}
+.kpi.hl .l,.kpi.hl .s{color:#B9C9D8}.kpi.hl .v{color:var(--green)}.kpi.hl .v.neg{color:#FF8A7A}
+.kpi .l{color:var(--mut);font-size:12px}.kpi .v{font-size:24px;font-weight:700;line-height:1.25;margin-top:2px}
+.kpi.s2 .v{font-size:17px}.kpi .s{font-size:12px;color:var(--mut)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--mut)}
+td.n,th.n{text-align:right}tr:last-child>td,tr:last-child>th{border-bottom:0}
+#tb{min-width:1500px}
+#tb input[data-k=item]{min-width:210px}#tb input[data-k=cat]{min-width:120px}#tb input[data-k=forn]{min-width:110px}#tb input[data-k=plano]{min-width:200px}
+#tb select{min-width:84px}#tb input.num{min-width:200px;font-weight:400}
+td.calc{background:var(--soft);text-align:right}
+.bar{height:8px;border-radius:4px;margin:2px 0}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:0 0 10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.leg i.ln{height:0;border-top:2px solid;border-radius:0;width:22px;vertical-align:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{color:var(--mut);font-size:12px;margin:10px 0 0}
+/* diagramas */
+.dg svg{display:block;min-width:820px;width:100%;height:auto;font-family:Poppins,Arial,sans-serif}
+.dg .nd rect{fill:var(--node);stroke:var(--navy);stroke-width:1.5}
+.dg .nd.canal rect{fill:var(--navy);stroke:var(--navy)}.dg .nd.canal text{fill:#fff}.dg .nd.canal .sb{fill:#B9C9D8}
+.dg .nd.auto rect{stroke:var(--green);stroke-width:2}
+.dg .nd.pessoa rect{stroke:var(--mut);stroke-dasharray:0}
+.dg .nd.opt rect{stroke:var(--mut);stroke-dasharray:5 4}
+@media(prefers-color-scheme:dark){.dg .nd rect{stroke:#7FA6C9}.dg .nd.canal rect{fill:#0C1E31;stroke:#7FA6C9}}
+.dg text{fill:var(--ink)}.dg .tt{font-size:13px;font-weight:600}.dg .sb{font-size:10.5px;fill:var(--mut)}
+.dg .ct{font-size:10.5px;font-weight:600;fill:var(--pos)}.dg .nd.canal .ct{fill:var(--green)}
+.dg .eg{fill:none;stroke-width:1.8}.dg .eg.ok{stroke:var(--hoje)}.dg .eg.conf{stroke:var(--warn);stroke-dasharray:6 4}.dg .eg.opt{stroke:var(--mut);stroke-dasharray:3 4}
+.dg .bd circle{fill:var(--green)}.dg .bd text{fill:#0C1E31;font-size:11px;font-weight:700}
+.dg .el{font-size:10.5px;fill:var(--mut)}
+.steps td{white-space:normal;vertical-align:top}.steps td:first-child{width:36px}
+.num-b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--green);color:#0C1E31;font-weight:700;font-size:11px;align-items:center;justify-content:center}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:20px;padding:1px 9px;white-space:nowrap}
+.tag.ok{background:var(--soft);color:var(--pos)}.tag.conf{background:var(--warn-bg);color:var(--warn)}.tag.opt{background:var(--soft);color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+ul.pl{margin:0;padding-left:18px}ul.pl li{margin-bottom:5px}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="brand"><b>ICF <span>Energy</span></b><small>Custos e arquitetura de TI / IA</small></div>
+  <nav id="nav">
+    <button data-t="inicio">Visão geral</button>
+    <button data-t="variaveis">Variáveis</button>
+    <button data-t="licencas">Licenças e serviços</button>
+    <span class="sep"></span>
+    <button data-t="naya">Diagrama · Atendimento Naya</button>
+    <button data-t="app">Diagrama · Aplicativo</button>
+    <button data-t="ativo">Diagrama · Envio ativo</button>
+  </nav>
+</div></header>
+<main>
+
+<section class="tab" id="t-inicio">
+  <div class="vsh"><div><h2>Visão geral</h2>
+  <p class="lead" style="margin-bottom:0">Valor final de cada item por mês, em 12 meses e em 24 meses, com os subtotais e o total. Para mudar quantidades e valores, use a aba Variáveis.</p></div>
+  <div class="seg" id="seg"><button data-c="hoje">Hoje</button><button data-c="fut">Cenário futuro</button></div></div>
+  <div class="stack" style="margin-top:18px">
+    <div><h3 id="kt">Valores totais</h3><div class="kpis" id="k1"></div></div>
+    <div class="card" style="padding:6px 6px 10px"><div class="wrap"><table id="fin"></table></div>
+    <p class="note" style="margin:10px 12px 0">12 meses = por mês x 12 · 24 meses = por mês x 24. Nos itens pagos uma vez por ano, 12 meses = 1 cobrança e 24 meses = 2 cobranças; a coluna "Por mês" mostra o equivalente mensal (cobrança ÷ 12).</p></div>
+    <div class="card vsum"><div class="vsh"><h3>Variáveis em uso</h3><button class="lnk" data-go="variaveis">Editar variáveis →</button></div><div id="vsum"></div></div>
+  </div>
+</section>
+
+<section class="tab" id="t-variaveis">
+  <h2>Variáveis</h2>
+  <p class="lead">Preencha aqui as quantidades e os valores personalizados. Cada campo mostra onde a variável é usada e quanto ela representa por mês. Tudo o que você mudar aparece na Visão geral e nos diagramas.</p>
+  <div class="vtot" id="vtot"></div>
+  <div id="vars"></div>
+  <div class="row"><button class="p" id="addgrp">+ Novo campo</button><button id="reset">Restaurar originais</button></div>
+</section>
+
+<section class="tab" id="t-licencas">
+  <h2>Licenças e serviços</h2>
+  <p class="lead">Cada linha é uma licença ou serviço. "Pago hoje" entra no custo atual; "No futuro" entra no cenário previsto (ex.: trocar ChatGPT por Claude Team). Cobrança anual = parcela única, dividida por 12 no custo mensal.</p>
+  <div class="card" style="padding:6px"><div class="wrap"><table id="tb"></table></div></div>
+  <div class="row"><button class="p" id="add">+ Adicionar item</button><button id="csv">Baixar CSV</button></div>
+  <p class="note">Valores em R$ informados pela ICF Energy, a confirmar com impostos (fonte: planilha BASE_LICENCAS_TI_IA_Claude_Team_v2).</p>
+</section>
+
+<section class="tab" id="t-naya"></section>
+<section class="tab" id="t-app"></section>
+<section class="tab" id="t-ativo"></section>
+</main>
+<datalist id="vnames"></datalist><datalist id="cats"></datalist>
+<script>
+const KEY='custos-ti-ia-v4';
+const V_CAMBIO='Câmbio US$ → R$', V_MESES='Meses do período personalizado';
+const ORIG_VARS=[
+ ['ChatGPT Business','Contas ChatGPT Padrão',3,'contas','q'],['ChatGPT Business','Contas ChatGPT Premium',1,'contas','q'],
+ ['ChatGPT Business','Preço ChatGPT Padrão (mês)',130,'R$ por conta','v'],['ChatGPT Business','Preço ChatGPT Premium (mês)',650,'R$ por conta','v'],
+ ['Claude Team','Contas Claude Standard',3,'contas','q'],['Claude Team','Contas Claude Premium',1,'contas','q'],
+ ['Claude Team','Preço Claude Standard (mês)',138,'R$ por conta','v'],['Claude Team','Preço Claude Premium (mês)',688,'R$ por conta','v'],
+ ['WhatsApp · Datafy e Meta','Números de WhatsApp (Datafy)',1,'números','q'],['WhatsApp · Datafy e Meta','Preço Datafy por número (mês)',49.9,'R$ por número','v'],
+ ['WhatsApp · Datafy e Meta','Mensagens Meta (estimativa mês)',391.3083,'R$ por mês','v'],
+ ['API de IA','GPT-6 Luna · uso estimado (mês)',63,'R$ por mês','v'],
+ ['Financeiro',V_CAMBIO,5.07,'R$ por US$','v']
+].map(a=>({grupo:a[0],nome:a[1],valor:a[2],un:a[3],tipo:a[4]}));
+const ORIG_ITEMS=[
+['Meta (mensagens WhatsApp)','Mensageria','Meta','Por uso (estimativa 999 msg/mês)',1,'Mensagens Meta (estimativa mês)','R$','Mensal',true,true],
+['Datafy','Mensageria','Datafy','Por número de WhatsApp','Números de WhatsApp (Datafy)','Preço Datafy por número (mês)','R$','Mensal',true,true],
+['Claude Pro','IA - Chat','Anthropic','Pro',1,110,'R$','Mensal',true,false],
+['ChatGPT Business - Padrão','IA - Chat','OpenAI','Padrão, mês a mês','Contas ChatGPT Padrão','Preço ChatGPT Padrão (mês)','R$','Mensal',true,false],
+['ChatGPT Business - Premium','IA - Chat','OpenAI','Premium, mês a mês','Contas ChatGPT Premium','Preço ChatGPT Premium (mês)','R$','Mensal',true,false],
+['Claude Team - Standard','IA - Chat','Anthropic','Team Standard, mês a mês','Contas Claude Standard','Preço Claude Standard (mês)','R$','Mensal',false,true],
+['Claude Team - Premium','IA - Chat','Anthropic','Team Premium, mês a mês','Contas Claude Premium','Preço Claude Premium (mês)','R$','Mensal',false,true],
+['GPT-6 Luna (API OpenAI)','IA - API','OpenAI','Cobrança por uso',1,'GPT-6 Luna · uso estimado (mês)','R$','Mensal',true,true],
+['Emergent','IA - Chat','Emergent','Assinatura',1,150,'R$','Mensal',true,true],
+['Backup - Hostinger','Servidor','Hostinger','Backup KVM 4',1,65.99,'R$','Mensal',true,true],
+['N8N (na VPS)','Automação','n8n','Auto-hospedado',1,0,'R$','Mensal',true,true],
+['Hostinger VPS','Servidor','Hostinger','KVM 4',1,842.385,'R$','Anual',true,true],
+['Supabase Pro + Small','Banco de dados','Supabase','Pro + Small',1,1825.2,'R$','Anual',true,true]
+].map(a=>({item:a[0],cat:a[1],forn:a[2],plano:a[3],qtd:a[4],val:a[5],moeda:a[6],cob:a[7],hoje:a[8],fut:a[9]}));
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.items)||!Array.isArray(S.vars))S={vars:clone(ORIG_VARS),items:clone(ORIG_ITEMS)};
+S.vars=S.vars.filter(v=>v.nome!==V_MESES);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function num(s){s=String(s).trim();if(!/^-?[\d.,]+$/.test(s))return null;
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  const n=parseFloat(s);return isNaN(n)?null:n}
+function res(x){if(typeof x==='number')return x;const v=S.vars.find(v=>v.nome===x);return v?(+v.valor||0):num(x)}
+const varVal=(nome,def)=>{const v=S.vars.find(v=>v.nome===nome);return v?(+v.valor||0):def};
+function mensal(r){const q=res(r.qtd)??0,p=res(r.val)??0,b=q*(r.cob==='Anual'?p/12:p);return r.moeda==='US$'?b*varVal(V_CAMBIO,1):b}
+function totals(){
+  const t={h:0,f:0,qh:0,qf:0,anual:0,top:null,topv:0,cats:{}};
+  S.items.forEach(r=>{const m=mensal(r),c=r.cat||'Sem categoria',q=res(r.qtd)??0;
+    t.cats[c]=t.cats[c]||{h:0,f:0};
+    if(r.hoje){t.h+=m;t.qh+=q;t.cats[c].h+=m;if(r.cob==='Anual')t.anual+=m*12;if(m>t.topv){t.topv=m;t.top=r.item}}
+    if(r.fut){t.f+=m;t.qf+=q;t.cats[c].f+=m}});
+  return t}
+const pc=x=>Math.abs(x).toFixed(1).replace('.',',')+'%';
+
+/* ---------- variáveis ---------- */
+const usedBy=v=>S.items.filter(r=>r.qtd===v.nome||r.val===v.nome);
+function varInfo(v){
+  if(v.nome===V_CAMBIO){const n=S.items.filter(r=>r.moeda==='US$').length;return{use:n?`${n} item(ns) em US$`:'Nenhum item em US$ no momento',imp:null}}
+  if(v.nome===V_MESES)return{use:'Indicador de período personalizado na Visão geral',imp:null};
+  const it=usedBy(v);return{use:it.length?it.map(r=>r.item).join(', '):'Ainda não usada em nenhum item',imp:it.length?it.reduce((s,r)=>s+mensal(r),0):null}}
+function groupTot(g){const names=S.vars.filter(v=>(v.grupo||'Outras')===g).map(v=>v.nome);
+  const it=S.items.filter(r=>names.includes(r.qtd)||names.includes(r.val));
+  return it.length?{h:it.reduce((s,r)=>s+(r.hoje?mensal(r):0),0),f:it.reduce((s,r)=>s+(r.fut?mensal(r):0),0)}:null}
+function renderVars(){
+  const groups=[...new Set(S.vars.map(v=>v.grupo||'Outras'))];
+  document.getElementById('vars').innerHTML=groups.map(g=>`<div class="grp" data-g="${esc(g)}"><div class="gh"><b>${esc(g)}</b><span class="gs" data-gs></span></div>
+   <div class="wrap"><table class="vt"><tr><th class="c1">Variável</th><th class="c2 n">Quantidade / valor</th><th class="c3">Unidade</th><th>Usada em</th><th class="n c5">Custo ligado (mês)</th><th class="c6"></th></tr>`+
+    S.vars.map((v,i)=>(v.grupo||'Outras')!==g?'':`<tr class="vr" data-i="${i}">
+      <td><input class="ghost" data-vk="nome" value="${esc(v.nome)}" title="Nome da variável"></td>
+      <td class="n"><input class="num" data-vk="valor" inputmode="decimal" value="${esc(String(v.valor).replace('.',','))}"></td>
+      <td><input class="ghost" data-vk="un" value="${esc(v.un)}" placeholder="unidade"></td>
+      <td class="use" data-use></td><td class="imp" data-imp></td>
+      <td><button class="x" data-vdel title="Remover">✕</button></td></tr>`).join('')+`</table></div>
+   <div class="gf"><button class="lnk" data-vadd>+ Adicionar variável neste campo</button></div></div>`).join('');
+  document.getElementById('vnames').innerHTML=S.vars.map(v=>`<option value="${esc(v.nome)}">`).join('');
+  updateVars();
+}
+function updateVars(){
+  document.querySelectorAll('#vars .vr').forEach(tr=>{const f=varInfo(S.vars[tr.dataset.i]);
+    tr.querySelector('[data-use]').textContent=f.use;tr.querySelector('[data-imp]').textContent=f.imp===null?'-':brl(f.imp)});
+  document.querySelectorAll('#vars .grp').forEach(g=>{const t=groupTot(g.dataset.g);
+    g.querySelector('[data-gs]').innerHTML=t?`Hoje <strong>${brl(t.h)}</strong> · Futuro <strong>${brl(t.f)}</strong> por mês`:''});
+  const t=totals(),d=t.h-t.f;
+  document.getElementById('vtot').innerHTML=`<div class="kpi main"><div class="l">Custo por mês · hoje</div><div class="v">${brl(t.h)}</div></div>
+    <div class="kpi fut"><div class="l">Custo por mês · cenário futuro</div><div class="v">${brl(t.f)}</div></div>
+    <div class="kpi hl"><div class="l">${d>=0?'Economia':'Custo a mais'} por mês</div><div class="v ${d>=0?'':'neg'}">${brl(Math.abs(d))}</div></div>`;
+  document.getElementById('vsum').innerHTML=S.vars.map(v=>`<span class="chip">${esc(v.nome)}<b>${esc(String(v.valor).replace('.',','))}</b></span>`).join('');
+}
+/* ---------- indicadores ---------- */
+let CEN='hoje';
+try{CEN=localStorage.getItem(KEY+'-cen')==='fut'?'fut':'hoje'}catch(e){}
+function renderIndicators(){
+  const inC=r=>CEN==='fut'?r.fut:r.hoje, other=r=>CEN==='fut'?r.hoje:r.fut;
+  const its=S.items.filter(inC), men=its.filter(r=>r.cob!=='Anual'), anu=its.filter(r=>r.cob==='Anual');
+  const sum=a=>a.reduce((s,r)=>s+mensal(r),0), T=sum(its), O=sum(S.items.filter(other)), d=O-T;
+  const nome=CEN==='fut'?'cenário futuro':'hoje', outro=CEN==='fut'?'hoje':'cenário futuro';
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.c===CEN));
+  document.getElementById('kt').textContent='Valores totais · '+nome;
+  const cmp=m=>Math.abs(d)<0.005?`igual a ${outro}`:`<span class="${d>0?'pos':'neg'}">${brl(Math.abs(d)*m)} ${d>0?'a menos':'a mais'} que ${outro}</span>`;
+  const k=(c,l,m)=>`<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${brl(T*m)}</div><div class="s">${cmp(m)}</div></div>`;
+  document.getElementById('k1').innerHTML=k('main','Por mês',1)+k('fut','12 meses (1 ano)',12)+k('hl','24 meses (2 anos)',24);
+  const fq=r=>{const q=res(r.qtd)??0;return String(q).replace('.',',')};
+  const unit=r=>{const p=res(r.val)??0;return brl(r.moeda==='US$'?p*varVal(V_CAMBIO,1):p)};
+  const row=r=>{const m=mensal(r);return `<tr><td class="it">${esc(r.item)}<small>${esc([r.forn,r.plano].filter(Boolean).join(' · '))}</small></td><td class="n">${fq(r)}</td><td class="n">${unit(r)}</td><td class="n">${brl(m)}</td><td class="n">${brl(m*12)}</td><td class="n">${brl(m*24)}</td></tr>`};
+  const sub=(c,l,a)=>{const m=sum(a);return `<tr class="${c}"><td>${l}</td><td class="n"></td><td class="n"></td><td class="n">${brl(m)}</td><td class="n">${brl(m*12)}</td><td class="n">${brl(m*24)}</td></tr>`};
+  const sec=(l)=>`<tr class="sec"><td colspan="6">${l}</td></tr>`, gap='<tr class="gap"><td colspan="6"></td></tr>';
+  document.getElementById('fin').innerHTML=`<tr><th>Item</th><th class="n">Qtde</th><th class="n">Valor unitário</th><th class="n">Por mês</th><th class="n">12 meses</th><th class="n">24 meses</th></tr>`+
+    sec('1) Paga todo mês')+(men.map(row).join('')||'<tr><td colspan="6">Nenhum item.</td></tr>')+sub('sub','Subtotal · paga todo mês',men)+gap+
+    sec('2) Paga uma vez por ano (parcela única anual)')+(anu.map(row).join('')||'<tr><td colspan="6">Nenhum item.</td></tr>')+sub('sub','Subtotal · uma vez por ano',anu)+gap+
+    sub('tot','Total final · '+nome,its);
+}
+/* ---------- tabela ---------- */
+function renderTable(){
+  const sel=(k,o,c)=>`<select data-k="${k}">${o.map(x=>`<option${x===c?' selected':''}>${x}</option>`).join('')}</select>`;
+  const yn=(k,v)=>`<select data-k="${k}"><option value="1"${v?' selected':''}>Sim</option><option value="0"${v?'':' selected'}>Não</option></select>`;
+  document.getElementById('tb').innerHTML=`<thead><tr><th>Item</th><th>Categoria</th><th>Fornecedor</th><th>Plano / tipo</th><th class="n">Qtde</th><th class="n">Valor unit.</th><th>Moeda</th><th>Cobrança</th><th>Pago hoje?</th><th>No futuro?</th><th class="n">Mensal (R$)</th><th class="n">12 meses</th><th class="n">24 meses</th><th></th></tr></thead><tbody>`+
+  S.items.map((r,i)=>`<tr data-i="${i}">
+    <td><input data-k="item" value="${esc(r.item)}"></td><td><input data-k="cat" list="cats" value="${esc(r.cat)}"></td>
+    <td><input data-k="forn" value="${esc(r.forn)}"></td><td><input data-k="plano" value="${esc(r.plano)}"></td>
+    <td><input class="num" data-k="qtd" list="vnames" value="${esc(r.qtd)}"></td><td><input class="num" data-k="val" list="vnames" value="${esc(r.val)}"></td>
+    <td>${sel('moeda',['R$','US$'],r.moeda)}</td><td>${sel('cob',['Mensal','Anual'],r.cob)}</td><td>${yn('hoje',r.hoje)}</td><td>${yn('fut',r.fut)}</td>
+    <td class="calc" data-c="m"></td><td class="calc" data-c="a"></td><td class="calc" data-c="b"></td>
+    <td><button class="x" data-del title="Remover">✕</button></td></tr>`).join('')+'</tbody>';
+  document.getElementById('cats').innerHTML=[...new Set(S.items.map(r=>r.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+  updateCalc();
+}
+function updateCalc(){
+  document.querySelectorAll('#tb tbody tr').forEach(tr=>{const r=S.items[tr.dataset.i],m=mensal(r);
+    tr.querySelector('[data-c=m]').textContent=brl(m);tr.querySelector('[data-c=a]').textContent=brl(m*12);tr.querySelector('[data-c=b]').textContent=brl(m*24);
+    ['qtd','val'].forEach(k=>tr.querySelector(`[data-k=${k}]`).classList.toggle('bad',res(r[k])===null))});
+}
+/* ---------- diagramas ---------- */
+const W=184,H=88;
+const costOf=key=>{const it=S.items.filter(r=>r.hoje&&r.item.toLowerCase().startsWith(key.toLowerCase()));return it.length?it.reduce((s,r)=>s+mensal(r),0):null};
+const DG={
+naya:{titulo:'Atendimento pela Naya (WhatsApp)',
+ lead:'Como funciona hoje o atendimento automático: o cliente fala no WhatsApp da empresa e a Naya (agente de IA) responde. O n8n, no servidor da Hostinger, é quem liga tudo.',
+ vb:[1000,490],
+ nodes:[
+  {id:'cli',x:30,y:36,k:'pessoa',t:'Cliente',s:['WhatsApp']},
+  {id:'meta',x:270,y:36,k:'canal',t:'Meta',s:['WhatsApp Business','Platform'],c:'Meta'},
+  {id:'dat',x:510,y:36,k:'canal',t:'Datafy',s:['Caixa de entrada','do atendimento'],c:'Datafy'},
+  {id:'eq',x:786,y:36,k:'pessoa',t:'Equipe ICF',s:['Assume no Datafy quando','a IA não resolve']},
+  {id:'in',x:510,y:206,k:'auto',t:'n8n na VPS Hostinger',s:['Webhook: confere token','e mensagem duplicada'],c:'Hostinger VPS'},
+  {id:'fila',x:270,y:206,k:'auto',t:'Fila (Redis)',s:['Organiza os trabalhos','na mesma VPS']},
+  {id:'wk',x:270,y:376,k:'auto',t:'n8n · agente Naya',s:['Monta o direcionamento','e o contexto da conversa']},
+  {id:'sb',x:30,y:376,k:'dados',t:'Supabase',s:['Histórico, cadastro','e base da Naya'],c:'Supabase'},
+  {id:'ia',x:510,y:376,k:'dados',t:'GPT-6 Luna',s:['API da OpenAI:','escreve a resposta'],c:'GPT-6 Luna'}],
+ edges:[
+  {n:1,a:'cli',as:'r',b:'meta',bs:'l',o:-14},{n:10,a:'meta',as:'l',b:'cli',bs:'r',o:14},
+  {n:2,a:'meta',as:'r',b:'dat',bs:'l',o:-14},{n:9,a:'dat',as:'l',b:'meta',bs:'r',o:14},
+  {n:3,a:'dat',as:'b',b:'in',bs:'t',o:-34,k:'conf'},{n:8,a:'in',as:'t',b:'dat',bs:'b',o:34,k:'conf'},
+  {n:4,a:'in',as:'l',b:'fila',bs:'r'},{n:5,a:'fila',as:'b',b:'wk',bs:'t'},
+  {n:6,a:'wk',as:'l',b:'sb',bs:'r',two:1},{n:7,a:'wk',as:'r',b:'ia',bs:'l',two:1},
+  {a:'dat',as:'r',b:'eq',bs:'l',k:'opt'}],
+ steps:[
+  [1,'O cliente manda mensagem no WhatsApp da empresa.','ok'],
+  [2,'A Meta entrega a mensagem ao Datafy (a Meta cobra por mensagem).','ok'],
+  [3,'O Datafy avisa o n8n por webhook. Como o Datafy entrega as mensagens ao n8n ainda precisa ser confirmado.','conf'],
+  [4,'O n8n confere o token e se a mensagem é repetida, e coloca o trabalho na fila (Redis).','ok'],
+  [5,'Um worker do n8n pega o trabalho e aciona o agente Naya. A regra de escolha do agente (número, tipo de conversa ou regra) está a confirmar.','conf'],
+  [6,'Consulta e grava no Supabase: histórico, cadastro e base de conhecimento da Naya.','ok'],
+  [7,'Envia o direcionamento e o contexto ao GPT-6 Luna e recebe a resposta. Se a IA falhar ou a resposta fugir das regras: mensagem padrão ou passa para um humano.','ok'],
+  [8,'O n8n devolve a resposta ao Datafy. Como a resposta volta ainda precisa ser confirmado.','conf'],
+  [9,'O Datafy envia a resposta pela Meta.','ok'],
+  [10,'A Meta entrega ao cliente. Dentro de 24 h da última mensagem do cliente é resposta de serviço; depois disso, só com modelo aprovado (ver aba Envio ativo).','ok']],
+ obs:['Os agentes (Naya, Icaro, Aurea, Edith e Atena) dividem o mesmo n8n e o mesmo Supabase.','Servidor único: se a VPS cair, o atendimento automático para; o Datafy e a equipe continuam atendendo.','O ChatGPT e o Claude da equipe não têm ligação técnica com este fluxo.']},
+app:{titulo:'Aplicativo (separado do atendimento da Naya)',
+ lead:'O aplicativo web é usado pela equipe direto no navegador. Ele não passa pelo WhatsApp, pelo Datafy nem pela Naya: tem caminho próprio, da publicação até o banco de dados.',
+ vb:[1000,400],
+ nodes:[
+  {id:'us',x:30,y:60,k:'pessoa',t:'Equipe / usuário',s:['Navegador ou celular']},
+  {id:'vc',x:290,y:60,k:'canal',t:'Aplicativo na Vercel',s:['Hospedagem dos projetos']},
+  {id:'sb',x:550,y:60,k:'dados',t:'Supabase',s:['Banco de dados, arquivos','e login dos projetos'],c:'Supabase'},
+  {id:'gh',x:290,y:250,k:'auto',t:'GitHub',s:['Código dos projetos'],},
+  {id:'dev',x:30,y:250,k:'pessoa',t:'Desenvolvimento',s:['Claude / ChatGPT / Emergent']},
+  {id:'n8',x:786,y:60,k:'opt',t:'n8n na VPS',s:['Só automações pontuais,','via webhook']},
+  {id:'api',x:550,y:250,k:'opt',t:'API própria na VPS',s:['Opcional: fora do','custo desta base']}],
+ edges:[
+  {n:1,a:'us',as:'r',b:'vc',bs:'l'},{n:2,a:'vc',as:'r',b:'sb',bs:'l',two:1,k:'conf'},
+  {n:3,a:'dev',as:'r',b:'gh',bs:'l'},{n:4,a:'gh',as:'t',b:'vc',bs:'b'},
+  {a:'sb',as:'r',b:'n8',bs:'l',k:'opt'},{a:'api',as:'t',b:'sb',bs:'b',k:'opt'}],
+ steps:[
+  [1,'A pessoa abre o aplicativo no navegador; a página é servida pela Vercel.','ok'],
+  [2,'O aplicativo lê e grava no Supabase (dados, arquivos e login).','conf'],
+  [3,'O código é escrito com apoio das ferramentas de IA da equipe e guardado no GitHub.','ok'],
+  [4,'Cada atualização no GitHub é publicada automaticamente pela Vercel.','ok']],
+ obs:['Separado da Naya: uma queda no atendimento do WhatsApp não derruba o aplicativo, e o contrário também vale.','Ponto em comum: o Supabase. Se ele ficar fora do ar, os dois cenários são afetados.','Tracejado cinza = opcional. Uma API própria na VPS e webhooks para o n8n são possíveis, mas não fazem parte do caminho principal.','A confirmar: quais telas do aplicativo usam o Supabase hoje. Este painel de custos, por exemplo, guarda os dados só no navegador.']},
+ativo:{titulo:'Envio ativo (a empresa inicia a conversa)',
+ lead:'Quando a empresa quer falar primeiro (marketing, aviso de visita, código de acesso) ou retomar um contato depois de 24 horas, só pode usar um modelo de mensagem aprovado pela Meta.',
+ vb:[1000,400],
+ nodes:[
+  {id:'n8',x:30,y:60,k:'auto',t:'n8n · agendamento',s:['Dispara a campanha','ou o aviso']},
+  {id:'tp',x:290,y:60,k:'canal',t:'Modelo aprovado',s:['Marketing, utilidade','ou autenticação']},
+  {id:'meta',x:550,y:60,k:'canal',t:'Meta',s:['Envia e cobra','por mensagem'],c:'Meta'},
+  {id:'cli',x:786,y:60,k:'pessoa',t:'Cliente',s:['Recebe no WhatsApp']},
+  {id:'dat',x:550,y:250,k:'canal',t:'Datafy',s:['Recebe a resposta','do cliente'],c:'Datafy'},
+  {id:'ny',x:290,y:250,k:'auto',t:'Fluxo da Naya',s:['Segue como na aba','Atendimento Naya']}],
+ edges:[
+  {n:1,a:'n8',as:'r',b:'tp',bs:'l'},{n:2,a:'tp',as:'r',b:'meta',bs:'l'},{n:3,a:'meta',as:'r',b:'cli',bs:'l'},
+  {n:4,a:'cli',as:'b',b:'dat',bs:'r',lb:'se o cliente responder',le:1},{n:5,a:'dat',as:'l',b:'ny',bs:'r'}],
+ steps:[
+  [1,'O n8n agenda o envio (campanha, lembrete ou retomada de contato).','ok'],
+  [2,'A mensagem usa um modelo aprovado pela Meta, com os campos variáveis preenchidos (nome, data, pedido).','ok'],
+  [3,'A Meta envia e cobra por mensagem: marketing R$ 0,3217; utilidade e autenticação R$ 0,0350.','ok'],
+  [4,'Se o cliente responder, abre-se uma nova janela de 24 horas.','ok'],
+  [5,'A resposta entra pelo Datafy e segue o fluxo normal de atendimento da Naya.','ok']],
+ obs:['Só uma nova mensagem do cliente reinicia o relógio de 24 horas; responder várias vezes não estende o prazo.','Cada número tem 1.000 mensagens de serviço grátis por mês; a partir da 1.001ª, cerca de R$ 0,035 cada.','Se uma mensagem de utilidade incluir oferta, a Meta pode classificá-la como marketing (mais cara).']}
+};
+function anchor(n,s,o=0){return s==='r'?[n.x+W,n.y+H/2+o]:s==='l'?[n.x,n.y+H/2+o]:s==='t'?[n.x+W/2+o,n.y]:[n.x+W/2+o,n.y+H]}
+function renderDiagram(id){
+  const D=DG[id],N=Object.fromEntries(D.nodes.map(n=>[n.id,n]));
+  const mk=['ok','conf','opt'].map(k=>`<marker id="m-${id}-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--${k==='ok'?'hoje':k==='conf'?'warn':'mut'})"/></marker>`).join('');
+  const edges=D.edges.map(e=>{const k=e.k||'ok',A=anchor(N[e.a],e.as,e.o),B=anchor(N[e.b],e.bs,e.o);let d,mid;
+    const hA='rl'.includes(e.as),hB='rl'.includes(e.bs);
+    if(hA&&hB){if(A[1]===B[1]){d=`M${A}L${B}`;mid=[(A[0]+B[0])/2,A[1]]}else{const mx=(A[0]+B[0])/2;d=`M${A}H${mx}V${B[1]}H${B[0]}`;mid=[mx,(A[1]+B[1])/2]}}
+    else if(!hA&&!hB){if(A[0]===B[0]){d=`M${A}L${B}`;mid=[A[0],(A[1]+B[1])/2]}else{const my=(A[1]+B[1])/2;d=`M${A}V${my}H${B[0]}V${B[1]}`;mid=[(A[0]+B[0])/2,my]}}
+    else if(!hA){d=`M${A}V${B[1]}H${B[0]}`;mid=[A[0],(A[1]+B[1])/2]}
+    else{d=`M${A}H${B[0]}V${B[1]}`;mid=[B[0],(A[1]+B[1])/2]}
+    return `<path class="eg ${k}" d="${d}" marker-end="url(#m-${id}-${k})"${e.two?` marker-start="url(#m-${id}-${k})"`:''}/>`+
+      (e.n?`<g class="bd"><circle cx="${mid[0]}" cy="${mid[1]}" r="10"/><text x="${mid[0]}" y="${mid[1]+4}" text-anchor="middle">${e.n}</text></g>`:'')+
+      (e.lb?`<text class="el" x="${mid[0]+(e.n?(e.le?-16:16):0)}" y="${mid[1]+(e.n?4:-7)}" text-anchor="${e.n?(e.le?'end':'start'):'middle'}">${esc(e.lb)}</text>`:'')}).join('');
+  const nodes=D.nodes.map(n=>{const c=n.c?costOf(n.c):null,cx=n.x+W/2;
+    return `<g class="nd ${n.k}"><rect x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="10"/>
+    <text class="tt" x="${cx}" y="${n.y+22}" text-anchor="middle">${esc(n.t)}</text>`+
+    n.s.map((l,i)=>`<text class="sb" x="${cx}" y="${n.y+38+i*13}" text-anchor="middle">${esc(l)}</text>`).join('')+
+    (c!==null?`<text class="ct" x="${cx}" y="${n.y+H-9}" text-anchor="middle">${brl(c)} por mês</text>`:'')+`</g>`}).join('');
+  const tag={ok:'<span class="tag ok">definido</span>',conf:'<span class="tag conf">a confirmar</span>'};
+  document.getElementById('t-'+id).innerHTML=`<h2>${esc(D.titulo)}</h2><p class="lead">${esc(D.lead)}</p>
+  <div class="card dg"><div class="leg">
+    <span><i style="background:var(--navy)"></i>Canal / plataforma</span><span><i style="border:2px solid var(--green)"></i>Automação (n8n / VPS)</span>
+    <span><i style="border:1.5px solid var(--hoje)"></i>Dados e IA</span><span><i style="border:1.5px solid var(--mut)"></i>Pessoas</span>
+    <span><i class="ln" style="border-color:var(--hoje)"></i>definido</span><span><i class="ln" style="border-color:var(--warn);border-top-style:dashed"></i>a confirmar</span><span><i class="ln" style="border-color:var(--mut);border-top-style:dotted"></i>opcional</span></div>
+    <div class="wrap"><svg viewBox="0 0 ${D.vb[0]} ${D.vb[1]}" role="img" aria-label="${esc(D.titulo)}"><defs>${mk}</defs>${edges}${nodes}</svg></div>
+    <p class="note">Os valores em verde são o custo mensal de hoje de cada serviço e mudam junto com as variáveis e a aba Licenças e serviços.</p></div>
+  <div class="two" style="margin-top:18px">
+    <div class="card"><h3>Passo a passo</h3><table class="steps">${D.steps.map(s=>`<tr><td><span class="num-b">${s[0]}</span></td><td>${esc(s[1])}</td><td>${tag[s[2]]}</td></tr>`).join('')}</table></div>
+    <div class="card"><h3>Pontos de atenção</h3><ul class="pl">${D.obs.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>
+  </div>`;
+}
+const renderDiagrams=()=>Object.keys(DG).forEach(renderDiagram);
+/* ---------- eventos ---------- */
+const refresh=()=>{save();updateCalc();updateVars();renderIndicators();renderDiagrams()};
+const full=()=>{save();renderVars();renderTable();renderIndicators();renderDiagrams()};
+const V=document.getElementById('vars');
+V.addEventListener('input',e=>{const k=e.target.dataset.vk;if(!k)return;const v=S.vars[e.target.closest('.vr').dataset.i];
+  if(k==='valor'){const n=num(e.target.value);v.valor=n===null?0:n;e.target.classList.toggle('bad',n===null&&e.target.value!=='')}
+  else if(k==='un')v.un=e.target.value;
+  else{const old=v.nome,nw=e.target.value;S.items.forEach(r=>{if(r.qtd===old)r.qtd=nw;if(r.val===old)r.val=nw});v.nome=nw;
+    document.getElementById('vnames').innerHTML=S.vars.map(x=>`<option value="${esc(x.nome)}">`).join('');
+    document.querySelectorAll('#tb [data-k=qtd],#tb [data-k=val]').forEach(i=>{i.value=S.items[i.closest('tr').dataset.i][i.dataset.k]})}
+  refresh()});
+V.addEventListener('click',e=>{
+  if(e.target.hasAttribute('data-vdel')){S.vars.splice(+e.target.closest('.vr').dataset.i,1);full()}
+  else if(e.target.hasAttribute('data-vadd')){const g=e.target.closest('.grp').dataset.g;
+    S.vars.push({grupo:g,nome:'Nova variável '+(S.vars.length+1),valor:0,un:''});full();
+    const n=V.querySelectorAll(`.grp[data-g="${CSS.escape(g)}"] [data-vk=nome]`);n[n.length-1].select()}});
+document.getElementById('addgrp').onclick=()=>{const g=(prompt('Nome do novo campo de variáveis:')||'').trim();if(!g)return;
+  S.vars.push({grupo:g,nome:'Nova variável '+(S.vars.length+1),valor:0,un:''});full()};
+document.getElementById('reset').onclick=()=>{if(!confirm('Voltar para os dados originais? As alterações serão perdidas.'))return;
+  S={vars:clone(ORIG_VARS),items:clone(ORIG_ITEMS)};full()};
+const TB=document.getElementById('tb');
+TB.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const r=S.items[e.target.closest('tr').dataset.i];
+  if(k==='hoje'||k==='fut')r[k]=e.target.value==='1';
+  else if(k==='qtd'||k==='val'){const t=e.target.value.trim();r[k]=S.vars.some(v=>v.nome===t)?t:(num(t)??t)}
+  else r[k]=e.target.value;refresh()});
+TB.addEventListener('click',e=>{if(!e.target.hasAttribute('data-del'))return;S.items.splice(+e.target.closest('tr').dataset.i,1);full()});
+document.getElementById('add').onclick=()=>{S.items.push({item:'Novo item',cat:'Outros',forn:'',plano:'',qtd:1,val:0,moeda:'R$',cob:'Mensal',hoje:true,fut:true});full()};
+document.getElementById('csv').onclick=()=>{
+  const h=['Item','Categoria','Fornecedor','Plano','Qtde','Valor unitário','Moeda','Cobrança','Pago hoje','No futuro','Mensal (R$)'],q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=S.items.map(r=>[r.item,r.cat,r.forn,r.plano,res(r.qtd)??0,res(r.val)??0,r.moeda,r.cob,r.hoje?'Sim':'Não',r.fut?'Sim':'Não',mensal(r).toFixed(2)].map(q).join(';'));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[h.map(q).join(';'),...rows].join('\n')],{type:'text/csv'}));a.download='licencas-custos.csv';a.click()};
+/* ---------- abas ---------- */
+function show(t){if(!document.getElementById('t-'+t))t='inicio';
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  if(location.hash.slice(1)!==t)history.replaceState(null,'','#'+t)}
+document.getElementById('nav').addEventListener('click',e=>{if(e.target.dataset.t)show(e.target.dataset.t)});
+document.addEventListener('click',e=>{if(e.target.dataset.go)show(e.target.dataset.go)});
+document.getElementById('seg').addEventListener('click',e=>{if(!e.target.dataset.c)return;CEN=e.target.dataset.c;try{localStorage.setItem(KEY+'-cen',CEN)}catch(x){}renderIndicators()});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+renderVars();renderTable();renderIndicators();renderDiagrams();show(location.hash.slice(1)||'inicio');
+</script>
+</body>
+</html>

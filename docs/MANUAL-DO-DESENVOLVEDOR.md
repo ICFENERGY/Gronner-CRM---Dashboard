@@ -59,6 +59,7 @@ Um **painel web de gestão da ICF Energy** (energia solar) que junta, numa tela 
 | Gestão de Usinas | `/#usinas` | Mapa e indicadores das usinas (SolarZ), farol diário. |
 | Engenharia | `/#engenharia` | Gestão diária (cards com problema + ação combinada), Acordos do dia, Colaboradores, Resumo por funil. |
 | Engenharia · Propostas | `/#propostas` | Controle das propostas criadas por engenheiro e por dia (relatório de propostas do Groner): período, status, vendedor, engenheiro, cliente; valores, tipo do negócio, modelo de inversor e placas. |
+| Custos de licenças | `/#custos` | Espelho, só leitura, do ICF Custo (https://icfcusto.vercel.app, repositório ICFENERGY/Custos-valores): custo por mês e por ano das licenças de TI e IA (hoje e cenário futuro), por categoria e item. Rota `/api/custos-licencas` (`server/custosLicencas.js`), que lê a página publicada a cada 10 min sem executar o código dela. Edições feitas só no navegador de alguém no ICF Custo não aparecem: vale o que está publicado. |
 | Engenharia - Pieta | `/#pieta` | SLA de atendimento dos chamados da Pieta. |
 
 ---
