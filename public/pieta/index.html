@@ -333,7 +333,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>SLA atendido × extrapolado por mês</h2>
-          <span class="head-dir"><span class="count-badge" id="monthBadge">—</span><button type="button" class="btn-xls" id="baixarSlaMes" title="Baixa o resumo por mês e os chamados finalizados, com os filtros acima">Baixar Excel</button></span>
+          <span class="count-badge" id="monthBadge">—</span>
         </div>
         <div class="chart-scroll">
           <svg id="monthChart" height="230" viewBox="0 0 920 230" preserveAspectRatio="xMinYMin meet" style="min-width:820px; width:100%"></svg>
@@ -355,7 +355,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>Clientes com chamados em aberto</h2>
-          <span class="count-badge" id="clientBadge">—</span>
+          <span class="head-dir"><span class="count-badge" id="clientBadge">—</span><button type="button" class="btn-xls" id="baixarClientes" title="Baixa os chamados em aberto (cliente, etapa, última alteração e descrição), com os filtros acima">Baixar Excel</button></span>
         </div>
         <div class="rolagem-clientes">
           <table>
@@ -855,27 +855,29 @@ function aplicarDados(rows){
 
 [selCliente, selAno, selMes, selAberto].forEach(sel => { CaixaFiltro.aplicar(sel); sel.addEventListener('change', render); });
 
-// Baixar Excel do "SLA atendido × extrapolado por mês": resumo por mês + chamados finalizados, com os filtros da tela.
-document.getElementById('baixarSlaMes').addEventListener('click', (e) => {
-  const finalizados = getFiltered().filter(r => r.finalizado);
-  if (!finalizados.length) { window.alert('Nenhum chamado finalizado com os filtros escolhidos.'); return; }
-  const porMes = {};
-  finalizados.forEach(r => { const m = porMes[r.mes] = porMes[r.mes] || { at: 0, ex: 0 }; if (r.sla <= SLA_LIMITE) m.at++; else m.ex++; });
-  const meses = Object.keys(porMes).sort();
-  const at = meses.reduce((s, m) => s + porMes[m].at, 0), ex = meses.reduce((s, m) => s + porMes[m].ex, 0);
-  const chamados = [...finalizados].sort((a, b) => a.mes.localeCompare(b.mes) || a.cliente.localeCompare(b.cliente, 'pt-BR'));
+// Baixar Excel de "Clientes com chamados em aberto": os chamados abertos (como na tabela, por etapa) e o resumo por etapa,
+// com os filtros da tela.
+document.getElementById('baixarClientes').addEventListener('click', (e) => {
+  const abertos = getFiltered().filter(r => !r.finalizado);
+  if (!abertos.length) { window.alert('Nenhum chamado em aberto com os filtros escolhidos.'); return; }
+  const porEtapa = {};
+  abertos.forEach(r => (porEtapa[r.status] = porEtapa[r.status] || []).push(r));
+  const etapas = Object.keys(porEtapa).sort((a, b) => porEtapa[b].length - porEtapa[a].length || a.localeCompare(b, 'pt-BR'));
+  const linhas = etapas.flatMap(et => [...porEtapa[et]].sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'))
+    .map(r => [r.cliente, et, r.ultima_alteracao || null, r.descricao || null, r.ano, r.mes, r.distribuidora || null, r.estado || null, r.sla]));
+  const clientes = new Set(abertos.map(r => r.cliente));
   window.baixarPlanilha({
-    nome: 'pieta-sla-por-mes',
+    nome: 'pieta-clientes-chamados-em-aberto',
     abas: [
-      { nome: 'SLA por mês',
-        colunas: [{ titulo: 'Mês', largura: 12 }, { titulo: `Atendidos (até ${SLA_LIMITE} dias)`, tipo: 'numero', largura: 22 }, { titulo: `Extrapolados (mais de ${SLA_LIMITE} dias)`, tipo: 'numero', largura: 26 },
-          { titulo: 'Total finalizados', tipo: 'numero', largura: 18 }, { titulo: '% atendido', tipo: 'pct', largura: 12 }],
-        linhas: meses.map(m => { const v = porMes[m], t = v.at + v.ex; return [m, v.at, v.ex, t, t ? v.at / t : null]; }),
-        rodape: ['Total', at, ex, at + ex, (at + ex) ? at / (at + ex) : null] },
-      { nome: 'Chamados finalizados',
-        colunas: [{ titulo: 'Cliente', largura: 36 }, { titulo: 'Ano', largura: 8 }, { titulo: 'Mês', largura: 10 }, { titulo: 'Distribuidora', largura: 18 }, { titulo: 'Estado', largura: 8 },
-          { titulo: 'SLA (dias)', tipo: 'numero', largura: 11 }, { titulo: 'Situação do SLA', largura: 16 }],
-        linhas: chamados.map(r => [r.cliente, r.ano, r.mes, r.distribuidora || null, r.estado || null, r.sla, r.sla <= SLA_LIMITE ? 'Atendido' : 'Extrapolado']) },
+      { nome: 'Chamados em aberto',
+        colunas: [{ titulo: 'Cliente', largura: 36 }, { titulo: 'Etapa', largura: 26 }, { titulo: 'Última alteração', tipo: 'data', largura: 15 }, { titulo: 'Descrição', largura: 50 },
+          { titulo: 'Ano', largura: 8 }, { titulo: 'Mês', largura: 10 }, { titulo: 'Distribuidora', largura: 18 }, { titulo: 'Estado', largura: 8 }, { titulo: 'Dias desde o cadastro', tipo: 'numero', largura: 14 }],
+        linhas,
+        rodape: ['Total', `${abertos.length} chamado(s) · ${clientes.size} cliente(s)`, null, null, null, null, null, null, null] },
+      { nome: 'Por etapa',
+        colunas: [{ titulo: 'Etapa', largura: 30 }, { titulo: 'Chamados em aberto', tipo: 'numero', largura: 18 }, { titulo: 'Clientes', tipo: 'numero', largura: 12 }],
+        linhas: etapas.map(et => [et, porEtapa[et].length, new Set(porEtapa[et].map(r => r.cliente)).size]),
+        rodape: ['Total', abertos.length, clientes.size] },
     ],
   }, e.currentTarget);
 });
