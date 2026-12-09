@@ -6,73 +6,52 @@
 <script>try{var _q=new URLSearchParams(location.search),_t=_q.get("tema");if(_q.get("embed")==="1"&&(_t==="dark"||_t==="light"))document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <title>Custos de licenças · ICF Energy</title>
 <!-- Servida pelo painel em /custos (aba Custos de licenças). Dados: /api/custos-licencas, espelho do ICF Custo
-     (https://icfcusto.vercel.app; repositório ICFENERGY/Custos-valores). Regras: server/custosLicencas.js. -->
+     (https://icfcusto.vercel.app; repositório ICFENERGY/Custos-valores). Regras: server/custosLicencas.js.
+     Versão simples: só o que se paga hoje (cenário "hoje" do ICF Custo), com o planejado numa linha à parte. -->
 <link rel="stylesheet" href="/ui/icf.css">
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
   html.embed body { padding: 4px 4px 16px; }
-  #cl-root { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  .cl-topo { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
-  .cl-topo p { margin: 0; font-size: 12.5px; color: var(--icf-ink-3); }
-  .cl-topo a { color: var(--icf-brand-ink, var(--icf-brand)); font-weight: 600; }
-  .cl-cenario { display: inline-flex; border: 1px solid var(--icf-line-strong); border-radius: 999px; overflow: hidden; }
-  .cl-cenario button { all: unset; cursor: pointer; padding: 6px 14px; font-size: 12.5px; font-weight: 650; color: var(--icf-ink-2); }
-  .cl-cenario button[aria-pressed="true"] { background: #1b3550; color: #fff; }
-  .cl-cenario button:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: -2px; }
-  .cl-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 900px) { .cl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .cl-kpi { padding: 14px 16px; background: var(--icf-surface); border: 1px solid var(--icf-line); border-left: 4px solid var(--cl-cor, var(--icf-brand)); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
-  .cl-kpi span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--icf-ink-3); }
-  .cl-kpi b { display: block; margin-top: 4px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .cl-kpi small { font-size: 12px; color: var(--icf-ink-3); }
-  .cl-linha { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; }
-  @media (max-width: 1000px) { .cl-linha { grid-template-columns: 1fr; } }
-  .cl-card { min-width: 0; background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); overflow: hidden; }
-  .cl-card > h2 { margin: 0; padding: 8px 12px; background: #1b3550; color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; text-align: center; }
-  .cl-corpo { padding: 12px; }
-  .cl-nota { margin: 0 0 8px; font-size: 12px; color: var(--icf-ink-3); }
-  .cl-barra { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
-  .cl-barra i { display: block; height: 10px; border-radius: 5px; background: var(--cat-1); }
-  .cl-barra b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  table.cl-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .cl-tab th, .cl-tab td { padding: 6px 8px; border-bottom: 1px solid var(--icf-line); text-align: left; vertical-align: top; }
-  .cl-tab th { background: var(--icf-inset); color: var(--icf-ink-3); font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+  #cl-root { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .cl-titulo h1 { margin: 0 0 4px; font-size: 20px; }
+  .cl-titulo p { margin: 0; font-size: 13px; color: var(--icf-ink-3); }
+  .cl-titulo a { color: var(--icf-brand-ink, var(--icf-brand)); font-weight: 600; }
+  .cl-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .cl-kpis { grid-template-columns: 1fr; } }
+  .cl-kpi { padding: 16px 18px; background: var(--icf-surface); border: 1px solid var(--icf-line); border-left: 4px solid var(--cl-cor, var(--icf-brand)); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
+  .cl-kpi span { display: block; font-size: 13px; color: var(--icf-ink-3); }
+  .cl-kpi b { display: block; margin-top: 2px; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cl-card { background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); overflow: hidden; }
+  .cl-card > h2 { margin: 0; padding: 10px 14px; background: #1b3550; color: #fff; font-size: 15px; font-weight: 700; }
+  table.cl-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cl-tab th, .cl-tab td { padding: 10px 14px; border-bottom: 1px solid var(--icf-line); text-align: left; }
+  .cl-tab th { background: var(--icf-inset); color: var(--icf-ink-3); font-size: 12px; font-weight: 700; }
   .cl-tab .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .cl-tab td small { display: block; color: var(--icf-ink-3); font-size: 11px; }
-  .cl-tab tr.grupo td { background: color-mix(in srgb, var(--icf-inset) 70%, transparent); font-weight: 700; }
-  .cl-tab tfoot td { font-weight: 700; border-top: 2px solid var(--icf-line-strong); background: var(--icf-inset); }
-  .cl-tab tr.fora td { color: var(--icf-ink-3); }
-  .cl-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; margin-right: 3px; }
-  .cl-pill--h { background: color-mix(in srgb, #1b3550 14%, transparent); color: var(--icf-ink); }
-  .cl-pill--f { background: color-mix(in srgb, var(--icf-ok, #0f8a4f) 18%, transparent); color: var(--icf-ok, #0f8a4f); }
-  .cl-aviso { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--icf-warn, #a85d12) 14%, transparent); color: var(--icf-ink); font-size: 12.5px; }
-  .cl-vazio { padding: 20px; text-align: center; color: var(--icf-ink-3); }
+  .cl-tab td small { display: block; color: var(--icf-ink-3); font-size: 12px; }
+  .cl-tab tfoot td { font-weight: 700; font-size: 15px; border-top: 2px solid var(--icf-line-strong); background: var(--icf-inset); }
+  .cl-planejado { margin: 0; padding: 12px 14px; font-size: 13px; color: var(--icf-ink-2, var(--icf-ink)); background: var(--icf-surface); border: 1px dashed var(--icf-line-strong); border-radius: var(--icf-radius); }
+  .cl-aviso { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--icf-warn, #a85d12) 14%, transparent); font-size: 13px; }
 </style>
 </head>
 <body>
 <div id="cl-root">
-  <section class="cl-topo">
-    <p id="cl-fonte">Carregando os custos do ICF Custo…</p>
-    <div class="cl-cenario" role="group" aria-label="Cenário">
-      <button type="button" data-cen="hoje" aria-pressed="true">Hoje</button>
-      <button type="button" data-cen="futuro" aria-pressed="false">Cenário futuro</button>
-    </div>
-  </section>
+  <header class="cl-titulo">
+    <h1>Quanto a ICF gasta com licenças e serviços de TI e IA</h1>
+    <p id="cl-fonte">Carregando…</p>
+  </header>
   <div id="cl-aviso" class="cl-aviso" hidden></div>
-  <section class="cl-kpis" aria-label="Indicadores">
-    <div class="cl-kpi"><span>Custo por mês</span><b id="cl-k-mes">—</b><small id="cl-k-mes-sub"></small></div>
-    <div class="cl-kpi" style="--cl-cor: var(--cat-2)"><span>Custo por ano</span><b id="cl-k-ano">—</b><small>custo por mês × 12</small></div>
-    <div class="cl-kpi" style="--cl-cor: var(--cat-3)"><span>Diferença para o outro cenário</span><b id="cl-k-dif">—</b><small id="cl-k-dif-sub"></small></div>
-    <div class="cl-kpi" style="--cl-cor: var(--cat-4)"><span>Maior custo</span><b id="cl-k-maior">—</b><small id="cl-k-maior-sub"></small></div>
+  <section class="cl-kpis" aria-label="Resumo">
+    <div class="cl-kpi"><span>Gasto por mês</span><b id="cl-mes">—</b></div>
+    <div class="cl-kpi" style="--cl-cor: var(--cat-2)"><span>Gasto por ano</span><b id="cl-ano">—</b></div>
+    <div class="cl-kpi" style="--cl-cor: var(--cat-3)"><span>Licenças e serviços pagos</span><b id="cl-qtd">—</b></div>
   </section>
-  <div class="cl-linha">
-    <section class="cl-card"><h2>Por categoria</h2><div class="cl-corpo"><p class="cl-nota">Custo por mês de cada categoria no cenário escolhido.</p><div id="cl-cats"></div></div></section>
-    <section class="cl-card"><h2>Licenças e serviços</h2><div class="cl-corpo">
-      <p class="cl-nota">Itens anuais entram divididos por 12 no custo por mês. <span class="cl-pill cl-pill--h">Hoje</span><span class="cl-pill cl-pill--f">Futuro</span> mostram em que cenário cada item entra.</p>
-      <div style="overflow-x:auto"><table class="cl-tab" id="cl-tab"></table></div></div></section>
-  </div>
+  <section class="cl-card">
+    <h2>O que pagamos hoje (do maior para o menor)</h2>
+    <div style="overflow-x:auto"><table class="cl-tab" id="cl-tab"></table></div>
+  </section>
+  <p class="cl-planejado" id="cl-planejado" hidden></p>
 </div>
 
 <script>
@@ -98,67 +77,34 @@
 })();
 </script>
 <script>
-/* Aba Custos de licenças: espelho do ICF Custo, só leitura (dados: /api/custos-licencas). */
+/* Aba Custos de licenças (versão simples): o que se paga hoje, segundo o ICF Custo (dados: /api/custos-licencas). */
 (function () {
   var BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-  var dados = null, cen = 'hoje';
   function el(id) { return document.getElementById(id); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function quando(iso) { try { return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return iso; } }
-  function desenhar() {
-    var t = dados.totais, eHoje = cen === 'hoje';
-    var mes = eHoje ? t.mensalHoje : t.mensalFuturo, outro = eHoje ? t.mensalFuturo : t.mensalHoje;
-    var itens = dados.itens.filter(function (x) { return eHoje ? x.hoje : x.futuro; });
-    el('cl-k-mes').textContent = BRL.format(mes);
-    el('cl-k-mes-sub').textContent = itens.length + ' licença(s) e serviço(s)';
-    el('cl-k-ano').textContent = BRL.format(mes * 12);
-    var dif = mes - outro;
-    el('cl-k-dif').textContent = (dif > 0 ? '+' : '') + BRL.format(dif);
-    el('cl-k-dif-sub').textContent = 'por mês, em relação ao ' + (eHoje ? 'cenário futuro' : 'cenário de hoje');
-    var maior = itens.slice().sort(function (a, b) { return b.mensal - a.mensal; })[0];
-    el('cl-k-maior').textContent = maior ? BRL.format(maior.mensal) : '—';
-    el('cl-k-maior-sub').textContent = maior ? maior.item + ' (por mês)' : '';
-    var cats = dados.categorias.map(function (c) { return { nome: c.categoria, v: eHoje ? c.hoje : c.futuro }; }).filter(function (c) { return c.v > 0; }).sort(function (a, b) { return b.v - a.v; });
-    var max = Math.max.apply(null, [1].concat(cats.map(function (c) { return c.v; })));
-    el('cl-cats').innerHTML = cats.length ? cats.map(function (c) {
-      return '<div class="cl-barra" title="' + esc(c.nome + ': ' + BRL.format(c.v) + ' por mês') + '"><span>' + esc(c.nome) + '</span><i style="width:' + Math.max(2, c.v / max * 100) + '%"></i><b>' + BRL.format(c.v) + '</b></div>';
-    }).join('') : '<p class="cl-vazio">Sem itens neste cenário.</p>';
-    // Tabela: itens do cenário primeiro, por categoria; os de fora do cenário aparecem apagados no fim.
-    var ordem = function (a, b) { return a.categoria.localeCompare(b.categoria, 'pt-BR') || b.mensal - a.mensal; };
-    var fora = dados.itens.filter(function (x) { return eHoje ? !x.hoje : !x.futuro; }).sort(ordem);
-    var porCat = {};
-    itens.slice().sort(ordem).forEach(function (x) { (porCat[x.categoria] = porCat[x.categoria] || []).push(x); });
-    var linha = function (x, apagado) {
-      var qtd = x.variavelQtd ? x.quantidade + '<small>' + esc(x.variavelQtd) + '</small>' : x.quantidade;
-      var preco = BRL.format(x.precoUnitario) + (x.moeda === 'US$' ? '<small>em US$ × câmbio ' + String(dados.cambio).replace('.', ',') + '</small>' : '') + (x.variavelPreco ? '<small>' + esc(x.variavelPreco) + '</small>' : '');
-      return '<tr' + (apagado ? ' class="fora" title="Não entra neste cenário"' : '') + '><td>' + esc(x.item) + '<small>' + esc([x.fornecedor, x.plano].filter(Boolean).join(' · ')) + '</small></td>' +
-        '<td class="num">' + qtd + '</td><td class="num">' + preco + '</td><td>' + esc(x.cobranca) + '</td>' +
-        '<td class="num">' + BRL.format(x.mensal) + '</td><td class="num">' + BRL.format(x.anual) + '</td>' +
-        '<td>' + (x.hoje ? '<span class="cl-pill cl-pill--h">Hoje</span>' : '') + (x.futuro ? '<span class="cl-pill cl-pill--f">Futuro</span>' : '') + '</td></tr>';
-    };
-    el('cl-tab').innerHTML = '<thead><tr><th>Licença / serviço</th><th class="num">Qtd.</th><th class="num">Preço</th><th>Cobrança</th><th class="num">Por mês</th><th class="num">Por ano</th><th>Cenários</th></tr></thead><tbody>' +
-      Object.keys(porCat).map(function (c) {
-        var s = porCat[c].reduce(function (a, x) { return a + x.mensal; }, 0);
-        return '<tr class="grupo"><td colspan="4">' + esc(c) + '</td><td class="num">' + BRL.format(s) + '</td><td class="num">' + BRL.format(s * 12) + '</td><td></td></tr>' + porCat[c].map(function (x) { return linha(x, false); }).join('');
-      }).join('') +
-      (fora.length ? '<tr class="grupo"><td colspan="7">Fora do ' + (eHoje ? 'cenário de hoje' : 'cenário futuro') + '</td></tr>' + fora.map(function (x) { return linha(x, true); }).join('') : '') +
-      '</tbody><tfoot><tr><td colspan="4">Total · ' + (eHoje ? 'hoje' : 'cenário futuro') + '</td><td class="num">' + BRL.format(mes) + '</td><td class="num">' + BRL.format(mes * 12) + '</td><td></td></tr></tfoot>';
-  }
-  document.querySelector('.cl-cenario').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cen]'); if (!b || !dados) return;
-    cen = b.dataset.cen;
-    document.querySelectorAll('.cl-cenario button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-    desenhar();
-  });
   fetch('/api/custos-licencas', { headers: { accept: 'application/json' } }).then(function (r) {
     if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ('Erro ' + r.status)); });
     return r.json();
   }).then(function (d) {
-    dados = d;
-    el('cl-fonte').innerHTML = 'Valores do <a href="' + esc(d.fonte) + '" target="_blank" rel="noopener">ICF Custo</a>, lidos em ' + esc(quando(d.lidoEm)) +
-      '. Câmbio usado: R$ ' + String(d.cambio).replace('.', ',') + ' por US$. Para mudar um valor, altere no ICF Custo.';
+    var itens = d.itens.filter(function (x) { return x.hoje && x.mensal > 0; }).sort(function (a, b) { return b.mensal - a.mensal; });
+    var mes = d.totais.mensalHoje;
+    el('cl-fonte').innerHTML = 'Valores do <a href="' + esc(d.fonte) + '" target="_blank" rel="noopener">ICF Custo</a>, atualizados em ' + esc(quando(d.lidoEm)) + '. Para mudar um valor, altere no ICF Custo.';
     if (d.aviso) { el('cl-aviso').hidden = false; el('cl-aviso').textContent = d.aviso; }
-    desenhar();
+    el('cl-mes').textContent = BRL.format(mes);
+    el('cl-ano').textContent = BRL.format(mes * 12);
+    el('cl-qtd').textContent = itens.length;
+    el('cl-tab').innerHTML = '<thead><tr><th>Licença ou serviço</th><th>Fornecedor</th><th class="num">Quantidade</th><th class="num">Por mês</th><th class="num">Por ano</th></tr></thead><tbody>' +
+      itens.map(function (x) {
+        var anual = x.cobranca === 'Anual' ? '<small>pago uma vez por ano</small>' : '';
+        return '<tr><td>' + esc(x.item) + '<small>' + esc(x.categoria) + '</small></td><td>' + esc(x.fornecedor || '—') + '</td><td class="num">' + x.quantidade + '</td>' +
+          '<td class="num">' + BRL.format(x.mensal) + '</td><td class="num">' + BRL.format(x.anual) + anual + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">' + BRL.format(mes) + '</td><td class="num">' + BRL.format(mes * 12) + '</td></tr></tfoot>';
+    var fut = d.totais.mensalFuturo;
+    if (Math.abs(fut - mes) >= 0.01) {
+      el('cl-planejado').hidden = false;
+      el('cl-planejado').textContent = 'Planejado no ICF Custo (cenário futuro): ' + BRL.format(fut) + ' por mês (' + (fut > mes ? 'mais ' : 'menos ') + BRL.format(Math.abs(fut - mes)) + ' que hoje).';
+    }
   }, function (e) { el('cl-fonte').textContent = 'Não foi possível carregar os custos: ' + e.message; });
 })();
 </script>
