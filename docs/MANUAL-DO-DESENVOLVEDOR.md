@@ -401,6 +401,7 @@ quase sem mudança. `shim.js` é a ponte: ele imita o ambiente original (`dash.d
 ### 7.2 Gráficos e estilo
 
 - Nos HTMLs de `public/`: **d3 v7** (carregado do CDN) e CSS próprio (`visual.css`, `public/ui/icf.css`).
+- **Filtros em caixa de seleção (todas as abas):** os filtros de escolha usam `public/ui/caixa-filtro.js` (`CaixaFiltro.aplicar(select)`). O `<select>` continua na tela como botão; ao clicar abre a lista com caixas de marcar, busca e "Todos". Uma opção marcada deixa o select com ela; várias mostram "N selecionados". Na regra de filtro, leia sempre `CaixaFiltro.valores(select)` (lista; `[]` = todos), nunca `select.value`. Telas que redesenham a barra a cada mudança (Gestão diária, Acordos, Colaboradores) guardam a lista no estado e chamam `aplicar(select, { valores })` depois de desenhar. Na Gestão de Usinas (React) o equivalente é `src/components/CaixaSelecao.tsx`. O Funil de Vendas Solar tem a caixa própria (a de origem do modelo).
 - No React: **Recharts** e Tailwind; cores em `src/lib/palette.ts`, formatos em `src/lib/formatoGrafico.ts`.
 - Funis: nome, categoria e cor vêm de `shared/gronerFunis.js` — use sempre ele, não repita listas de funis.
 

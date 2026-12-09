@@ -1110,12 +1110,19 @@ body {
   setInterval(medir, 700);
 })();
 </script>
+<script src="/ui/caixa-filtro.js"></script>
 <script src="/indicadores/shim.js"></script>
 <script src="/indicadores/gestao.js"></script>
 <script src="/indicadores/acordos.js"></script>
 <script src="/indicadores/colaboradores.js"></script>
 <script src="/indicadores/funil-vendas.js"></script>
 <script src="/indicadores/mapa-brasil.js"></script>
+<script>
+  // Filtros de escolha viram caixa de seleção (várias opções, busca e "Todos"), no modelo do Funil de Vendas Solar.
+  ['eng-f-funil', 'eng-f-uf', 'eng-f-sla',
+   'eng-fe-filter-funil', 'eng-fe-filter-etapa', 'eng-fe-filter-uf', 'eng-fe-filter-ano', 'eng-fe-filter-mes', 'eng-fe-filter-sla',
+   'es-f-ano', 'es-f-mes', 'es-f-funil', 'es-f-vendedor', 'fv-etapa'].forEach(id => { const s = document.getElementById(id); if (s) CaixaFiltro.aplicar(s); });
+</script>
 <script>
 (function () {
   const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -1217,8 +1224,8 @@ body {
 
   function buildEtapaOptions() {
     const funilSel = document.getElementById('eng-f-funil');
-    const funil = funilSel.value;
-    const scope = funil ? allRows.filter(r => r.funil === funil) : allRows;
+    const funis = CaixaFiltro.valores(funilSel);
+    const scope = funis.length ? allRows.filter(r => funis.includes(r.funil)) : allRows;
     const etapas = Array.from(new Set(scope.map(r => r.etapa).filter(Boolean))).sort();
     etapaSelected = new Set(Array.from(etapaSelected).filter(e => etapas.includes(e)));
     renderEtapaPop(etapas);
@@ -1378,17 +1385,18 @@ body {
     return {
       ano: anoSelected,
       mes: mesSelected,
-      funil: document.getElementById('eng-f-funil').value,
+      // Caixas de seleção: listas de valores marcados ([] = todos).
+      funil: CaixaFiltro.valores(document.getElementById('eng-f-funil')),
       etapa: etapaSelected,
-      uf: document.getElementById('eng-f-uf').value,
-      sla: document.getElementById('eng-f-sla').value,
+      uf: CaixaFiltro.valores(document.getElementById('eng-f-uf')),
+      sla: CaixaFiltro.valores(document.getElementById('eng-f-sla')),
       nome: document.getElementById('eng-f-nome').value.trim().toLowerCase(),
       codigo: document.getElementById('eng-f-codigo').value.trim().toLowerCase()
     };
   }
 
   function hasAnyFilter(f) {
-    return !!(f.ano.size || f.mes.size || f.funil || f.etapa.size || f.uf || f.sla || f.nome || f.codigo);
+    return !!(f.ano.size || f.mes.size || f.funil.length || f.etapa.size || f.uf.length || f.sla.length || f.nome || f.codigo);
   }
 
   function filteredRows(excludeFunil) {
@@ -1397,10 +1405,11 @@ body {
       if (f.ano.size && !f.ano.has(r._ano)) return false;
       if (f.mes.size && !f.mes.has(r._mes)) return false;
       if (f.etapa.size && !f.etapa.has(r.etapa)) return false;
-      if (f.uf && r.uf !== f.uf) return false;
-      if (f.sla === 'atendido' && (r.atraso || 0) > 0) return false;
-      if (f.sla === 'atrasado' && !((r.atraso || 0) > 0)) return false;
-      if (!excludeFunil && f.funil && r.funil !== f.funil) return false;
+      if (f.uf.length && !f.uf.includes(r.uf)) return false;
+      // SLA: com as duas opções marcadas não filtra.
+      if (f.sla.length === 1 && f.sla[0] === 'atendido' && (r.atraso || 0) > 0) return false;
+      if (f.sla.length === 1 && f.sla[0] === 'atrasado' && !((r.atraso || 0) > 0)) return false;
+      if (!excludeFunil && f.funil.length && !f.funil.includes(r.funil)) return false;
       if (f.nome && !(r.nome || '').toLowerCase().includes(f.nome)) return false;
       if (f.codigo && !String(r.codigo || '').toLowerCase().includes(f.codigo)) return false;
       return true;
@@ -1779,15 +1788,17 @@ body {
 
     document.getElementById('eng-funil-note').textContent = `${data.length} funil(is).`;
     const maximo = Math.max(1, ...data.map(d => d.total));
-    const selecionado = document.getElementById('eng-f-funil').value;
+    const selecionados = CaixaFiltro.valores(document.getElementById('eng-f-funil'));
     const list = document.getElementById('eng-funil-list');
     list.innerHTML = PROP_CABECALHO('Funil') + data.map(d => propLinha(d, rows.length, maximo, {
-      tag: 'button', classe: 'eng-funil-row' + (d.label === selecionado ? ' is-active' : ''), atributos: `type="button" data-funil="${escAttr(d.label)}"`
+      tag: 'button', classe: 'eng-funil-row' + (selecionados.includes(d.label) ? ' is-active' : ''), atributos: `type="button" data-funil="${escAttr(d.label)}"`
     })).join('');
     // Clicar num funil filtra o painel por ele; clicar de novo limpa.
     list.querySelectorAll('.eng-funil-row').forEach(b => b.addEventListener('click', () => {
       const sel = document.getElementById('eng-f-funil');
-      sel.value = sel.value === b.dataset.funil ? '' : b.dataset.funil;
+      const atuais = CaixaFiltro.valores(sel);
+      CaixaFiltro.definir(sel, atuais.length === 1 && atuais[0] === b.dataset.funil ? [] : [b.dataset.funil]);
+      buildEtapaOptions();
       onFiltersChanged();
     }));
   }
@@ -2065,17 +2076,21 @@ body {
     return parseInt(m[1], 10) + parseInt(m[2], 10) / 24 + parseInt(m[3], 10) / 1440;
   }
 
+  // Valores marcados numa caixa de seleção do Resumo por funil ([] = todos).
+  const feVals = (id) => CaixaFiltro.valores(document.getElementById(id));
   function engFeFilteredRows() {
+    const fu = feVals('eng-fe-filter-funil'), et = feVals('eng-fe-filter-etapa'), sla = feVals('eng-fe-filter-sla');
+    const uf = feVals('eng-fe-filter-uf'), ano = feVals('eng-fe-filter-ano'), mes = feVals('eng-fe-filter-mes');
     return engResumoRows.filter(r => {
-      if (engFeFilters.funil !== 'all' && r.funil !== engFeFilters.funil) return false;
-      if (engFeFilters.etapa !== 'all' && r.etapa !== engFeFilters.etapa) return false;
-      if (engFeFilters.sla === 'ok' && r.atraso) return false;
-      if (engFeFilters.sla === 'atrasado' && !r.atraso) return false;
-      if (engFeFilters.uf !== 'all' && r.uf !== engFeFilters.uf) return false;
-      if (engFeFilters.ano !== 'all' || engFeFilters.mes !== 'all') {
+      if (fu.length && !fu.includes(r.funil)) return false;
+      if (et.length && !et.includes(r.etapa)) return false;
+      if (sla.length === 1 && sla[0] === 'ok' && r.atraso) return false;
+      if (sla.length === 1 && sla[0] === 'atrasado' && !r.atraso) return false;
+      if (uf.length && !uf.includes(r.uf)) return false;
+      if (ano.length || mes.length) {
         const am = engFeAnoMes(r);
-        if (engFeFilters.ano !== 'all' && am.ano !== engFeFilters.ano) return false;
-        if (engFeFilters.mes !== 'all' && am.mes !== engFeFilters.mes) return false;
+        if (ano.length && !ano.includes(String(am.ano))) return false;
+        if (mes.length && !mes.includes(String(am.mes))) return false;
       }
       if (engFeFilters.nome &&!String(r.nome || '').toLowerCase().includes(engFeFilters.nome)) return false;
       if (engFeFilters.codigo && !String(r.codigo || '').toLowerCase().includes(engFeFilters.codigo)) return false;
@@ -2117,10 +2132,8 @@ body {
     const sel = document.getElementById('eng-fe-filter-etapa');
     if (!sel) return;
     const prev = sel.value;
-    const funil = engFeFilters.funil;
-    const etapas = funil === 'all'
-      ? Array.from(new Set(ENG_RESUMO_FUNIL_ORDER.flatMap(f => ENG_RESUMO_ETAPA_ORDER[f] || [])))
-      : (ENG_RESUMO_ETAPA_ORDER[funil] || []);
+    const funis = feVals('eng-fe-filter-funil');
+    const etapas = Array.from(new Set((funis.length ? funis : ENG_RESUMO_FUNIL_ORDER).flatMap(f => ENG_RESUMO_ETAPA_ORDER[f] || [])));
     sel.innerHTML = '<option value="all">Todas as etapas</option>' + etapas.map(e => `<option value="${escAttr(e)}">${escHtml(e)}</option>`).join('');
     sel.value = etapas.includes(prev) ? prev : 'all';
     engFeFilters.etapa = sel.value;
@@ -2191,7 +2204,8 @@ body {
     const rows = engFeFilteredRows();
     const container = document.getElementById('eng-fe-resumo');
     if (!container) return;
-    const funisToShow = engFeFilters.funil === 'all' ? ENG_RESUMO_FUNIL_ORDER : [engFeFilters.funil];
+    const funisMarcados = feVals('eng-fe-filter-funil');
+    const funisToShow = funisMarcados.length ? ENG_RESUMO_FUNIL_ORDER.filter(f => funisMarcados.includes(f)) : ENG_RESUMO_FUNIL_ORDER;
     const grand = { count: 0, valor: 0, in: 0, out: 0 };
     let html = '';
     let groupsShown = 0;
@@ -2364,28 +2378,29 @@ body {
 
   function currentSalesFilters() {
     const v = (id) => document.getElementById(id).value;
+    const lista = (id) => CaixaFiltro.valores(document.getElementById(id));
     return {
-      ano: v('es-f-ano'),
-      mes: v('es-f-mes'),
-      vendedor: v('es-f-vendedor'),
+      ano: lista('es-f-ano'),
+      mes: lista('es-f-mes'),
+      vendedor: lista('es-f-vendedor'),
       cliente: v('es-f-cliente').trim(),
-      funil: v('es-f-funil')
+      funil: lista('es-f-funil')
     };
   }
 
   function hasAnySalesFilter(f) {
-    return !!(f.ano || f.mes || f.vendedor || f.cliente || f.funil);
+    return !!(f.ano.length || f.mes.length || f.vendedor.length || f.cliente || f.funil.length);
   }
 
   function salesFilteredRows() {
     const f = currentSalesFilters();
     return salesRows.filter(r => {
-      if (f.ano && String(r.ano || '') !== f.ano) return false;
-      if (f.mes && String(r.mes || '') !== f.mes) return false;
-      if (f.vendedor && r.vendedor !== f.vendedor) return false;
+      if (f.ano.length && !f.ano.includes(String(r.ano || ''))) return false;
+      if (f.mes.length && !f.mes.includes(String(r.mes || ''))) return false;
+      if (f.vendedor.length && !f.vendedor.includes(r.vendedor)) return false;
       // Cliente: parte do nome, sem diferenciar acento nem maiúscula ("joao" acha "João da Silva").
       if (f.cliente && !semAcento(r.nome).includes(semAcento(f.cliente))) return false;
-      if (f.funil === ES_SEM_FUNIL ? !!r.funilAtual : (f.funil && r.funilAtual !== f.funil)) return false;
+      if (f.funil.length && !f.funil.includes(r.funilAtual || ES_SEM_FUNIL)) return false;
       return true;
     });
   }
@@ -2698,7 +2713,7 @@ body {
       }
       const b = e.target.closest('.es-status');
       if (!b) return;
-      document.getElementById('es-f-funil').value = b.dataset.funil;
+      CaixaFiltro.definir(document.getElementById('es-f-funil'), [b.dataset.funil]);
       drawSalesView();
     });
     document.getElementById('es-agrupar').addEventListener('change', () => drawSalesExtratoTable(salesFilteredRows()));

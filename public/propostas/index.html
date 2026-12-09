@@ -7,6 +7,7 @@
 <title>Engenharia · Propostas · ICF Energy</title>
 <!-- Servida pelo painel em /propostas (aba Engenharia · Propostas). Dados: /api/indicadores/propostas-engenharia (banco do painel,
      nunca o Groner ao vivo). Modelo: relatório "Propostas" do Power BI (controle de propostas por engenheiro e por dia). -->
+<script src="/ui/caixa-filtro.js"></script>
 <link rel="stylesheet" href="/ui/icf.css">
 <style>
   :root { color-scheme: light; }
@@ -188,18 +189,20 @@
 
   // ---- filtros ----
   function filtros() {
-    return { de: el('pp-de').value, ate: el('pp-ate').value, status: el('pp-status').value, vendedor: el('pp-vendedor').value, engenheiro: el('pp-engenheiro').value, cliente: el('pp-cliente').value.trim(), card: el('pp-card').value };
+    // Status, Vendedor, Engenheiro e Nº do card são caixas de seleção: listas de valores marcados ([] = todos).
+    var v = function (id) { return CaixaFiltro.valores(el(id)); };
+    return { de: el('pp-de').value, ate: el('pp-ate').value, status: v('pp-status'), vendedor: v('pp-vendedor'), engenheiro: v('pp-engenheiro'), cliente: el('pp-cliente').value.trim(), card: v('pp-card') };
   }
   function filtrados() {
     var f = filtros();
     return dados.filter(function (r) {
       if (f.de && (!r.data || r.data < f.de)) return false;
       if (f.ate && (!r.data || r.data > f.ate)) return false;
-      if (f.status && r.status !== f.status) return false;
-      if (f.vendedor && r.vendedor !== f.vendedor) return false;
-      if (f.engenheiro && r.engenheiro !== f.engenheiro) return false;
+      if (f.status.length && f.status.indexOf(r.status) < 0) return false;
+      if (f.vendedor.length && f.vendedor.indexOf(r.vendedor) < 0) return false;
+      if (f.engenheiro.length && f.engenheiro.indexOf(r.engenheiro) < 0) return false;
       if (f.cliente && semAcento(r.cliente).indexOf(semAcento(f.cliente)) < 0) return false;
-      if (f.card && String(r.cardId || '') !== f.card) return false;
+      if (f.card.length && f.card.indexOf(String(r.cardId || '')) < 0) return false;
       return true;
     });
   }
@@ -263,12 +266,12 @@
     });
     svg += '<text x="85" y="82" text-anchor="middle" font-size="20" font-weight="700" fill="var(--icf-ink)">' + (opt.fmt ? opt.fmt(total) : total.toLocaleString('pt-BR')) + '</text>' +
       '<text x="85" y="100" text-anchor="middle" font-size="10" fill="var(--icf-ink-3)">' + esc(opt.unidade || 'propostas') + '</text>';
-    var sel = opt.filtro ? el(opt.filtro).value : '';
+    var sel = opt.filtro ? CaixaFiltro.valores(el(opt.filtro)) : [];
     alvo.innerHTML = '<svg viewBox="0 0 170 170" role="img" aria-label="' + esc(opt.rotulo || '') + '">' + svg + '</svg>' +
       '<div class="pp-legenda">' + lista.map(function (x, i) {
         var tag = opt.filtro && !x.outros && x.k !== '(em branco)' ? 'button type="button" data-filtro="' + opt.filtro + '" data-valor="' + esc(x.k) + '"' : 'div';
         var fecha = tag.indexOf('button') === 0 ? 'button' : 'div';
-        return '<' + tag + ' class="pp-leg' + (sel && sel === x.k ? ' is-sel' : '') + '" title="' + esc(x.k) + '"><i style="background:' + cor(i, x) + '"></i><span>' + esc(x.k) + '</span><em>' +
+        return '<' + tag + ' class="pp-leg' + (sel.indexOf(x.k) >= 0 ? ' is-sel' : '') + '" title="' + esc(x.k) + '"><i style="background:' + cor(i, x) + '"></i><span>' + esc(x.k) + '</span><em>' +
           (opt.fmt ? opt.fmt(x.v) : x.v) + ' (' + NUM.format(x.v / total * 100) + '%)</em></' + fecha + '>';
       }).join('') + '</div>';
   }
@@ -349,7 +352,7 @@
 
   function desenhar() {
     var l = filtrados(), f = filtros();
-    var algum = f.status || f.vendedor || f.engenheiro || f.cliente || f.card;
+    var algum = f.status.length || f.vendedor.length || f.engenheiro.length || f.cliente || f.card.length;
     el('pp-resumo').textContent = l.length.toLocaleString('pt-BR') + ' proposta(s) de ' + dados.length.toLocaleString('pt-BR') +
       (f.de || f.ate ? ' · período ' + (f.de ? br(f.de) : 'início') + ' a ' + (f.ate ? br(f.ate) : 'hoje') : ' · todo o período') + (algum ? ' · com filtros.' : '.') +
       ' Só propostas de cards no funil 08 (Engenharia Projeto). Status = etapa do card no funil 08; Engenheiro = quem criou a proposta; Vendedor e Cidade vêm do card.';
@@ -395,7 +398,8 @@
   el('pp-cliente').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(function () { montarMenuCards(true); desenhar(); }, 250); });
   el('pp-card').addEventListener('change', function () {
     var id = el('pp-card').value;
-    if (id) {
+    // Um card só: preenche o Cliente com o dele. Vários cards marcados: o Cliente fica como está.
+    if (id && id !== CaixaFiltro.MULTI) {
       var r = dados.find(function (x) { return String(x.cardId) === id; });
       if (r && r.cliente) el('pp-cliente').value = r.cliente;
       montarMenuCards(false);
@@ -412,11 +416,12 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-filtro]');
     if (!b) return;
-    var s = el(b.dataset.filtro);
-    s.value = s.value === b.dataset.valor ? '' : b.dataset.valor;
-    desenhar();
+    // Clicar na legenda marca ou desmarca o nome na caixa do filtro.
+    var s = el(b.dataset.filtro), l = CaixaFiltro.valores(s), v = b.dataset.valor;
+    CaixaFiltro.definir(s, l.indexOf(v) >= 0 ? l.filter(function (x) { return x !== v; }) : l.concat(v));
   });
 
+  ['pp-status', 'pp-vendedor', 'pp-engenheiro', 'pp-card'].forEach(function (id) { CaixaFiltro.aplicar(el(id)); });
   periodoPadrao();
   fetch('/api/indicadores/propostas-engenharia', { headers: { accept: 'application/json' } }).then(function (r) {
     if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ('Erro ' + r.status)); });
