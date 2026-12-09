@@ -14,13 +14,29 @@
   body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
   html.embed body { padding: 4px 4px 16px; }
   #fs-root { max-width: 1700px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  .fs-filtros { display: grid; grid-template-columns: repeat(2, minmax(110px, .7fr)) repeat(3, minmax(160px, 1.3fr)) auto; gap: 12px; align-items: end;
+  .fs-filtros { display: grid; grid-template-columns: repeat(2, minmax(110px, .7fr)) repeat(4, minmax(150px, 1.2fr)) auto; gap: 12px; align-items: end;
     padding: 14px 18px; background: #1b3550; border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
   @media (max-width: 1000px) { .fs-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .fs-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .fs-campo > span { font-size: 12px; font-weight: 700; color: #fff; }
   .fs-campo select, .fs-campo input { width: 100%; min-width: 0; height: 34px; padding: 0 10px; font: inherit; font-size: 13px; border-radius: 4px; border: 1px solid #c9d6e2; background: #fff; color: #132d46; }
   .fs-campo select:focus, .fs-campo input:focus { outline: 2px solid var(--icf-brand); }
+  /* Caixa de seleção: botão + lista com caixinhas para marcar um ou vários itens */
+  .fs-caixa { position: relative; min-width: 0; }
+  .fs-caixa-btn { all: unset; box-sizing: border-box; width: 100%; height: 34px; padding: 0 28px 0 10px; display: flex; align-items: center; cursor: pointer; font-size: 13px; border-radius: 4px; border: 1px solid #c9d6e2; background: #fff; color: #132d46; position: relative; }
+  .fs-caixa-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fs-caixa-btn::after { content: '▾'; position: absolute; right: 10px; color: #5f7284; }
+  .fs-caixa-btn:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: 1px; }
+  .fs-caixa-btn.tem { border-color: var(--icf-brand); box-shadow: inset 0 0 0 1px var(--icf-brand); }
+  .fs-caixa-menu { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: 360px; padding: 8px; border-radius: 8px; background: #fff; color: #132d46; border: 1px solid #c9d6e2; box-shadow: 0 10px 28px rgba(19,45,70,.25); }
+  .fs-caixa-menu[hidden] { display: none; }
+  .fs-caixa-menu input[type=search] { width: 100%; height: 30px; margin-bottom: 6px; padding: 0 8px; font: inherit; font-size: 12.5px; border: 1px solid #c9d6e2; border-radius: 4px; }
+  .fs-caixa-lista { max-height: 260px; overflow: auto; display: flex; flex-direction: column; }
+  .fs-caixa-menu label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .fs-caixa-menu label:hover { background: #eef3f7; }
+  .fs-caixa-menu label.todos { font-weight: 700; border-bottom: 1px solid #e3e9ee; margin-bottom: 4px; padding-bottom: 6px; }
+  .fs-caixa-menu input[type=checkbox] { accent-color: #1b3550; width: 15px; height: 15px; margin: 0; }
+  .fs-caixa-menu small { color: #5f7284; margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
   .fs-botao { height: 34px; padding: 0 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border-radius: 4px; border: 2px solid #fff; background: transparent; color: #fff; }
   .fs-botao:hover { background: rgba(255,255,255,.12); }
   .fs-resumo { grid-column: 1 / -1; font-size: 12px; color: #c9d6e2; }
@@ -85,11 +101,12 @@
 <body>
 <div id="fs-root">
   <section class="fs-filtros" aria-label="Filtros">
-    <label class="fs-campo" title="Ano de abertura do card"><span>Ano</span><select id="fs-ano"><option value="">Todos</option></select></label>
-    <label class="fs-campo" title="Mês de abertura do card"><span>Mês</span><select id="fs-mes"><option value="">Todos</option></select></label>
-    <label class="fs-campo" title="Etapa do card no Funil de Vendas Solar (04)"><span>Status</span><select id="fs-status"><option value="">Todos</option></select></label>
-    <label class="fs-campo"><span>Vendedor</span><select id="fs-vendedor"><option value="">Todos</option></select></label>
-    <label class="fs-campo"><span>Cliente</span><input type="search" id="fs-cliente" list="fs-clientes" placeholder="Todos" title="Digite parte do nome do cliente" autocomplete="off"><datalist id="fs-clientes"></datalist></label>
+    <div class="fs-campo" title="Ano de abertura do card"><span id="fs-ano-rot">Ano</span><div class="fs-caixa" id="fs-ano" data-rotulo="Ano"></div></div>
+    <div class="fs-campo" title="Mês de abertura do card"><span id="fs-mes-rot">Mês</span><div class="fs-caixa" id="fs-mes" data-rotulo="Mês"></div></div>
+    <div class="fs-campo" title="Etapa do card no Funil de Vendas Solar (04)"><span id="fs-status-rot">Status</span><div class="fs-caixa" id="fs-status" data-rotulo="Status"></div></div>
+    <div class="fs-campo" title="Tipo da proposta do card, como no Groner"><span id="fs-tipo-neg-rot">Tipo de negócio</span><div class="fs-caixa" id="fs-tipo-neg" data-rotulo="Tipo de negócio"></div></div>
+    <div class="fs-campo"><span id="fs-vendedor-rot">Vendedor</span><div class="fs-caixa" id="fs-vendedor" data-rotulo="Vendedor"></div></div>
+    <div class="fs-campo"><span id="fs-cliente-rot">Cliente</span><div class="fs-caixa" id="fs-cliente" data-rotulo="Cliente"></div></div>
     <button type="button" class="fs-botao" id="fs-limpar">Limpar Filtros</button>
     <div class="fs-resumo" id="fs-resumo">Carregando o Funil de Vendas Solar…</div>
   </section>
@@ -169,6 +186,7 @@
   var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   var CORES = ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', 'var(--cat-5)', 'var(--cat-6)', 'var(--cat-7)', 'var(--cat-8)'];
   var dados = [], fechados = {};
+  var SEM_TIPO = '__sem_tipo__';
   function el(id) { return document.getElementById(id); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
@@ -191,32 +209,75 @@
     dica.style.opacity = 1;
   });
 
-  // ---- filtros ----
-  function filtros() { return { ano: el('fs-ano').value, mes: el('fs-mes').value, status: el('fs-status').value, vendedor: el('fs-vendedor').value, cliente: el('fs-cliente').value.trim() }; }
+  // ---- filtros: caixas de seleção (marcar um ou vários; nada marcado = todos) ----
+  var CAIXAS = ['fs-ano', 'fs-mes', 'fs-status', 'fs-tipo-neg', 'fs-vendedor', 'fs-cliente'];
+  var SEL = {}, OPC = {};
+  CAIXAS.forEach(function (id) { SEL[id] = new Set(); OPC[id] = []; });
+  function filtros() { return { ano: SEL['fs-ano'], mes: SEL['fs-mes'], status: SEL['fs-status'], tipoNeg: SEL['fs-tipo-neg'], vendedor: SEL['fs-vendedor'], cliente: SEL['fs-cliente'] }; }
   function filtrados() {
     var f = filtros();
+    var em = function (set, v) { return !set.size || set.has(String(v == null || v === '' ? '' : v)); };
     return dados.filter(function (r) {
-      if (f.ano && String(r.ano || '') !== f.ano) return false;
-      if (f.mes && String(r.mes || '') !== f.mes) return false;
-      if (f.status && r.etapa !== f.status) return false;
-      if (f.vendedor && r.vendedor !== f.vendedor) return false;
-      if (f.cliente && semAcento(r.nome).indexOf(semAcento(f.cliente)) < 0) return false;
-      return true;
+      return em(f.ano, r.ano) && em(f.mes, r.mes) && em(f.status, r.etapa) && em(f.tipoNeg, r.tipoNegocio || SEM_TIPO) &&
+        em(f.vendedor, r.vendedor) && em(f.cliente, r.nome);
     });
   }
+  function rotuloCaixa(id) {
+    var set = SEL[id];
+    if (!set.size) return 'Todos';
+    if (set.size === 1) { var v = set.values().next().value, o = OPC[id].find(function (x) { return x.v === v; }); return o ? o.r : v; }
+    return set.size + ' selecionados';
+  }
+  function desenharCaixa(id) {
+    var c = el(id), aberto = !!(c.querySelector('.fs-caixa-menu') && !c.querySelector('.fs-caixa-menu').hidden);
+    c.innerHTML = '<button type="button" class="fs-caixa-btn' + (SEL[id].size ? ' tem' : '') + '" aria-haspopup="true" aria-expanded="false" aria-labelledby="' + id + '-rot ' + id + '-val">' +
+      '<span id="' + id + '-val">' + esc(rotuloCaixa(id)) + '</span></button><div class="fs-caixa-menu" role="group" aria-label="' + esc(c.dataset.rotulo) + '" hidden></div>';
+    if (aberto) abrirCaixa(id, false);
+  }
+  function listaCaixa(id, busca) {
+    var b = semAcento(busca || ''), set = SEL[id];
+    var itens = OPC[id].filter(function (x) { return !b || semAcento(x.r).indexOf(b) >= 0; });
+    return '<label class="todos"><input type="checkbox" data-todos="' + id + '"' + (!set.size ? ' checked' : '') + '> Todos</label>' +
+      itens.map(function (x) {
+        return '<label><input type="checkbox" data-caixa="' + id + '" value="' + esc(x.v) + '"' + (set.has(x.v) ? ' checked' : '') + '><span>' + esc(x.r) + '</span>' + (x.n != null ? '<small>' + x.n + '</small>' : '') + '</label>';
+      }).join('') + (itens.length ? '' : '<p style="margin:6px;color:#5f7284;font-size:12px">Nada encontrado.</p>');
+  }
+  function abrirCaixa(id, focar) {
+    CAIXAS.forEach(function (o) { if (o !== id) fecharCaixa(o); });
+    var c = el(id), m = c.querySelector('.fs-caixa-menu');
+    var comBusca = OPC[id].length > 8;
+    m.innerHTML = (comBusca ? '<input type="search" placeholder="Procurar…" aria-label="Procurar em ' + esc(c.dataset.rotulo) + '" data-busca="' + id + '">' : '') + '<div class="fs-caixa-lista">' + listaCaixa(id, '') + '</div>';
+    m.hidden = false;
+    c.querySelector('.fs-caixa-btn').setAttribute('aria-expanded', 'true');
+    if (focar) (m.querySelector('input[type=search]') || m.querySelector('input')).focus();
+  }
+  function fecharCaixa(id) {
+    var c = el(id), m = c && c.querySelector('.fs-caixa-menu');
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    c.querySelector('.fs-caixa-btn').setAttribute('aria-expanded', 'false');
+  }
   function preencher(id, itens) {
-    var s = el(id), antes = s.value;
-    s.innerHTML = '<option value="">Todos</option>' + itens.map(function (x) { return '<option value="' + esc(x.v) + '">' + esc(x.r) + '</option>'; }).join('');
-    if (itens.some(function (x) { return String(x.v) === antes; })) s.value = antes;
+    OPC[id] = itens.map(function (x) { return { v: String(x.v), r: String(x.r), n: x.n }; });
+    var validos = new Set(OPC[id].map(function (x) { return x.v; }));
+    SEL[id].forEach(function (v) { if (!validos.has(v)) SEL[id].delete(v); });
+    desenharCaixa(id);
   }
   function opcoes() {
-    var uni = function (k) { var m = {}; dados.forEach(function (r) { if (r[k] != null && r[k] !== '') m[r[k]] = 1; }); return Object.keys(m); };
-    preencher('fs-ano', uni('ano').sort(function (a, b) { return b - a; }).map(function (a) { return { v: a, r: a }; }));
-    preencher('fs-mes', MESES.map(function (m, i) { return { v: String(i + 1), r: m }; }));
+    var conta = function (fn) { var m = {}; dados.forEach(function (r) { var k = fn(r); if (k == null || k === '') return; k = String(k); m[k] = (m[k] || 0) + 1; }); return m; };
+    var anos = conta(function (r) { return r.ano; });
+    preencher('fs-ano', Object.keys(anos).sort(function (a, b) { return b - a; }).map(function (a) { return { v: a, r: a, n: anos[a] }; }));
+    var meses = conta(function (r) { return r.mes; });
+    preencher('fs-mes', MESES.map(function (m, i) { return { v: String(i + 1), r: m, n: meses[String(i + 1)] || 0 }; }).filter(function (x) { return x.n; }));
     var ordem = {}; dados.forEach(function (r) { ordem[r.etapa] = r.ordemEtapa == null ? 90 : r.ordemEtapa; });
-    preencher('fs-status', uni('etapa').sort(function (a, b) { return ordem[a] - ordem[b]; }).map(function (e) { return { v: e, r: e }; }));
-    preencher('fs-vendedor', uni('vendedor').sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (v) { return { v: v, r: v }; }));
-    el('fs-clientes').innerHTML = uni('nome').sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+    var st = conta(function (r) { return r.etapa; });
+    preencher('fs-status', Object.keys(st).sort(function (a, b) { return ordem[a] - ordem[b]; }).map(function (e) { return { v: e, r: e, n: st[e] }; }));
+    var tipos = conta(function (r) { return r.tipoNegocio || SEM_TIPO; });
+    preencher('fs-tipo-neg', Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return { v: k, r: k === SEM_TIPO ? '(Em branco)' : k, n: tipos[k] }; }));
+    var vend = conta(function (r) { return r.vendedor; });
+    preencher('fs-vendedor', Object.keys(vend).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (v) { return { v: v, r: v, n: vend[v] }; }));
+    var cli = conta(function (r) { return r.nome; });
+    preencher('fs-cliente', Object.keys(cli).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (v) { return { v: v, r: v, n: cli[v] }; }));
   }
 
   // ---- rosca ----
@@ -237,10 +298,10 @@
       ang = fim;
     });
     svg += '<text x="75" y="73" text-anchor="middle" font-size="19" font-weight="700" fill="var(--icf-ink)">' + total.toLocaleString('pt-BR') + '</text><text x="75" y="90" text-anchor="middle" font-size="10" fill="var(--icf-ink-3)">cards</text>';
-    var sel = opt.filtro ? el(opt.filtro).value : '';
+    var sel = opt.filtro ? SEL[opt.filtro] : null;
     alvo.innerHTML = '<svg viewBox="0 0 150 150" role="img" aria-label="' + esc(opt.rotulo || '') + '">' + svg + '</svg><div class="fs-legenda">' + itens.map(function (x, i) {
       var clicavel = opt.filtro && x.k !== '(Em branco)';
-      return '<' + (clicavel ? 'button type="button" data-filtro="' + opt.filtro + '" data-valor="' + esc(x.k) + '"' : 'div') + ' class="fs-leg' + (sel === x.k ? ' is-sel' : '') + '" title="' + esc(x.k) + '">' +
+      return '<' + (clicavel ? 'button type="button" data-filtro="' + opt.filtro + '" data-valor="' + esc(x.k) + '"' : 'div') + ' class="fs-leg' + (sel && sel.has(x.k) ? ' is-sel' : '') + '" title="' + esc(x.k) + '">' +
         '<i style="background:' + cor(i, x) + '"></i><span>' + esc(x.k) + '</span><em>' + x.v + ' (' + NUM.format(x.v / total * 100) + '%)</em></' + (clicavel ? 'button' : 'div') + '>';
     }).join('') + '</div>';
   }
@@ -402,7 +463,7 @@
 
   function desenhar() {
     var l = filtrados(), f = filtros();
-    var algum = f.ano || f.mes || f.status || f.vendedor || f.cliente;
+    var algum = CAIXAS.some(function (id) { return SEL[id].size; });
     el('fs-resumo').textContent = (algum ? 'Filtros aplicados — ' + l.length + ' de ' + dados.length : 'Sem filtros — todos os ' + dados.length) +
       ' card(s) em negociação no Funil de Vendas Solar (04). Ano e mês: abertura do card. Os cards de negócio ganho viram venda e ficam de fora.';
     var aprov = l.filter(function (r) { return r.aprovada; }), naprov = l.filter(function (r) { return !r.aprovada; });
@@ -448,13 +509,51 @@
       .then(function () { b.disabled = false; b.textContent = 'Baixar Excel'; });
   });
 
-  ['fs-ano', 'fs-mes', 'fs-status', 'fs-vendedor'].forEach(function (id) { el(id).addEventListener('change', desenhar); });
-  var espera = null;
-  el('fs-cliente').addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(desenhar, 200); });
-  el('fs-limpar').addEventListener('click', function () { ['fs-ano', 'fs-mes', 'fs-status', 'fs-vendedor', 'fs-cliente'].forEach(function (id) { el(id).value = ''; }); desenhar(); });
+  // Caixas de seleção: abrir/fechar, marcar itens, "Todos" e busca.
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.fs-caixa-btn');
+    if (btn) { var id = btn.parentNode.id, m = btn.parentNode.querySelector('.fs-caixa-menu'); if (m.hidden) abrirCaixa(id, true); else fecharCaixa(id); return; }
+    if (!e.target.closest('.fs-caixa')) CAIXAS.forEach(fecharCaixa);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var c = e.target.closest && e.target.closest('.fs-caixa');
+    CAIXAS.forEach(fecharCaixa);
+    if (c) c.querySelector('.fs-caixa-btn').focus();
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset.todos) { SEL[t.dataset.todos].clear(); atualizarCaixa(t.dataset.todos); return; }
+    if (t.dataset.caixa) {
+      var id = t.dataset.caixa, set = SEL[id];
+      if (t.checked) set.add(t.value); else set.delete(t.value);
+      if (set.size === OPC[id].length) set.clear(); // tudo marcado = todos
+      atualizarCaixa(id);
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.dataset.busca) return;
+    var lista = el(t.dataset.busca).querySelector('.fs-caixa-lista');
+    lista.innerHTML = listaCaixa(t.dataset.busca, t.value);
+  });
+  // Depois de marcar: atualiza o botão e a página, mantendo a lista aberta (e a busca digitada).
+  function atualizarCaixa(id) {
+    var c = el(id), busca = c.querySelector('input[type=search]');
+    var texto = busca ? busca.value : '';
+    c.querySelector('.fs-caixa-btn span').textContent = rotuloCaixa(id);
+    c.querySelector('.fs-caixa-btn').classList.toggle('tem', SEL[id].size > 0);
+    c.querySelector('.fs-caixa-lista').innerHTML = listaCaixa(id, texto);
+    desenhar();
+  }
+  el('fs-limpar').addEventListener('click', function () { CAIXAS.forEach(function (id) { SEL[id].clear(); desenharCaixa(id); }); desenhar(); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-filtro]');
-    if (b) { var s = el(b.dataset.filtro); s.value = s.value === b.dataset.valor ? '' : b.dataset.valor; desenhar(); return; }
+    if (b) {
+      var set = SEL[b.dataset.filtro], v = b.dataset.valor;
+      if (set.size === 1 && set.has(v)) set.clear(); else { set.clear(); set.add(v); }
+      desenharCaixa(b.dataset.filtro); desenhar(); return;
+    }
     var g = e.target.closest('[data-grupo]');
     if (g) { var n = g.dataset.grupo; if (fechados[n]) delete fechados[n]; else fechados[n] = true; extrato(filtrados()); var de_novo = document.querySelector('[data-grupo="' + CSS.escape(n) + '"]'); if (de_novo) de_novo.focus(); }
   });
