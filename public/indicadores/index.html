@@ -308,6 +308,10 @@ body {
   .eng-exec-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .eng-exec-table tr:hover td { background: var(--color-bg); }
   /* Extrato de vendas */
+  .es-btn-xls { height: 28px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 4px; border: 1px solid #1d6f42; background: #1d6f42; color: #fff; white-space: nowrap; }
+  .es-btn-xls:hover { filter: brightness(1.1); }
+  .es-btn-xls:disabled { opacity: .6; cursor: wait; }
+  .es-btn-xls:focus-visible { outline: 2px solid var(--icf-brand, currentColor); outline-offset: 2px; }
   .es-extrato-ajuda { margin: -4px 0 10px; font-size: 12px; line-height: 1.45; color: var(--color-fg-muted); }
   .es-extrato-wrap { max-height: 600px; overflow: auto; }
   .es-extrato thead th { position: sticky; top: 0; z-index: 1; background: var(--icf-inset, var(--color-bg)); }
@@ -1015,6 +1019,7 @@ body {
         <h2>Extrato geral</h2>
         <span class="eng-panel-note" id="eng-sales-extrato-note"></span>
         <label class="es-agrupar"><input type="checkbox" id="es-agrupar" checked> Agrupar por vendedor</label>
+        <button type="button" class="es-btn-xls" id="es-baixar" title="Baixa as vendas do extrato, com os filtros e a ordem da tabela">Baixar Excel</button>
       </div>
       <p class="es-extrato-ajuda">Uma linha por venda, já com os filtros acima. <b>Status</b> é o último funil em que o card da venda se moveu no Groner (funil e etapa). O card fica em vários funis ao mesmo tempo,
         mas cada venda conta só no último; "+N funis" mostra os outros, com a data de entrada.
@@ -1110,6 +1115,7 @@ body {
   setInterval(medir, 700);
 })();
 </script>
+<script src="/ui/planilha.js"></script>
 <script src="/ui/caixa-filtro.js"></script>
 <script src="/indicadores/shim.js"></script>
 <script src="/indicadores/gestao.js"></script>
@@ -2512,6 +2518,29 @@ body {
   const esOrdem = { campo: 'data', dir: 'desc' };
   // Agrupamento por vendedor (como o "Extrato Geral" do modelo): grupos fechados ficam guardados enquanto a página está aberta.
   const esFechados = new Set();
+  // Linhas do Extrato como estão na tela (filtros e ordem), para o botão "Baixar Excel".
+  let esUltimas = [];
+  function baixarExtratoVendas(botao) {
+    if (!esUltimas.length) { window.alert('Nenhuma venda com os filtros escolhidos.'); return; }
+    const dia = ms => ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : null;
+    const total = esUltimas.reduce((s, r) => s + (r.valorTotal || 0), 0);
+    window.baixarPlanilha({
+      nome: 'vendas-extrato-geral',
+      abas: [{
+        nome: 'Extrato geral',
+        colunas: [{ titulo: 'Data da venda', tipo: 'data', largura: 13 }, { titulo: 'Cliente', largura: 36 }, { titulo: 'Nº da venda', tipo: 'numero', largura: 11 },
+          { titulo: 'Nº do card', tipo: 'numero', largura: 11 }, { titulo: 'Vendedor', largura: 24 }, { titulo: 'Funil (status)', largura: 26 }, { titulo: 'Etapa', largura: 28 },
+          { titulo: 'Tipo', largura: 26 }, { titulo: 'Cidade', largura: 22 }, { titulo: 'UF', largura: 6 }, { titulo: 'Valor', tipo: 'moeda', largura: 16 }],
+        linhas: esUltimas.map(r => {
+          const pos = posicaoExibida(r);
+          const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? (v || null) : Number(v);
+          return [dia(r._time), r.nome || null, num(r.codigo), num(r.idNegocio), r.vendedor || null, pos ? pos.funil : 'Sem card no Groner', pos ? pos.etapa || null : null,
+            tipoLegivel(r.tipoNegocio) || null, r.cidade || null, r.uf || null, r.valorTotal || 0];
+        }),
+        rodape: ['Total', `${esUltimas.length} venda(s)`, null, null, null, null, null, null, null, null, total],
+      }],
+    }, botao);
+  }
   const ES_CHAVE = {
     data: r => r._time || 0,
     cliente: r => semAcento(r.nome),
@@ -2547,6 +2576,7 @@ body {
     document.querySelectorAll('#eng-sales-extrato-table th[data-ordem]').forEach(th => {
       th.setAttribute('aria-sort', th.dataset.ordem === esOrdem.campo ? (esOrdem.dir === 'asc' ? 'ascending' : 'descending') : 'none');
     });
+    esUltimas = sorted;
     const total = sorted.reduce((s, r) => s + (r.valorTotal || 0), 0);
     document.getElementById('eng-sales-extrato-note').textContent = `${sorted.length.toLocaleString('pt-BR')} venda(s) · ${BRL.format(total)}`;
     const tbody = document.getElementById('eng-sales-extrato-tbody');
@@ -2717,6 +2747,7 @@ body {
       drawSalesView();
     });
     document.getElementById('es-agrupar').addEventListener('change', () => drawSalesExtratoTable(salesFilteredRows()));
+    document.getElementById('es-baixar').addEventListener('click', (e) => baixarExtratoVendas(e.currentTarget));
   }
 
   function setupSales() {
