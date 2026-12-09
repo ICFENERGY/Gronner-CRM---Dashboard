@@ -6,6 +6,7 @@
  *   GET /api/indicadores/funil-vendas  cards do funil 04: em negociação, ganhos (com/sem venda) e perdidos — abas Vendas e Funil de Vendas Solar
  *   POST /api/indicadores/funil-vendas/extrato  Excel do Extrato Geral (aba Funil de Vendas Solar); corpo { codigos: [...] }
  *   GET /api/indicadores/propostas-engenharia  propostas criadas (por engenheiro e dia) — aba Engenharia · Propostas
+ *   POST /api/indicadores/propostas-engenharia/excel  Excel da Visão detalhada (aba Engenharia · Propostas); corpo { codigos: [...] }
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
  *   GET /api/indicadores/status      totais, data da última carga e lacunas de cada lista
@@ -36,7 +37,7 @@ import { ID_META, LACUNAS, montarCards, montarEngResumo, montarFunilVendas, mont
 import { lerPietaParaSla, montarChamadosSla, resumoDaCobertura } from './pietaSla.js'
 import { buscarPorCodigo, chaveAcao, diaBrasilia, ENTIDADE_ACOES, calendarioColaboradores, juntarAcoes, metricasColaboradores, montarAcordos, previsaoColaboradores, montarGestao, registroAcordo, resumoGestao, validarAcao } from './engenhariaGestao.js'
 import { registrarNoGroner } from './gronerAcoes.js'
-import { montarPropostasEngenharia } from './propostasEngenharia.js'
+import { gerarDetalheXlsx, montarPropostasEngenharia } from './propostasEngenharia.js'
 import { gerarExtratoXlsx, montarLinhasExtrato } from './extratoFunil.js'
 import prazosArquivo from './data/sla-etapas.json' with { type: 'json' }
 
@@ -165,6 +166,23 @@ export function createIndicadoresRouter({
 
   router.get('/propostas-engenharia', async (_req, res) => {
     try { enviar(res, await propostasEngenharia()) } catch (err) { responderErro(res, err) }
+  })
+
+  // Excel da Visão detalhada: a tela manda os números das propostas que estão com os filtros dela, na ordem da tabela.
+  router.post('/propostas-engenharia/excel', async (req, res) => {
+    try {
+      const todas = await propostasEngenharia()
+      const codigos = Array.isArray(req.body?.codigos) ? req.body.codigos.map(Number).filter(Number.isFinite) : null
+      if (codigos && codigos.length > 20000) return res.status(400).json({ error: 'Códigos demais' })
+      const porCodigo = new Map(todas.map((p) => [p.codigo, p]))
+      const linhas = codigos ? codigos.map((c) => porCodigo.get(c)).filter(Boolean) : todas
+      const arquivo = await gerarDetalheXlsx(linhas)
+      const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
+      res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      res.set('Content-Disposition', `attachment; filename="engenharia-propostas-${hoje}.xlsx"`)
+      res.set('Cache-Control', 'no-store')
+      res.send(arquivo)
+    } catch (err) { responderErro(res, err) }
   })
 
   router.get('/pieta', async (_req, res) => {
