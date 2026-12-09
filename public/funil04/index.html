@@ -99,6 +99,20 @@
   .fs-tab td.quebra { white-space: normal; }
   .fs-tab tr.ano td { font-weight: 700; background: color-mix(in srgb, var(--icf-inset) 60%, transparent); }
   .fs-tab .zero { color: var(--icf-ink-3); }
+  /* Extrato Geral com as colunas do Excel: rola para o lado; a primeira coluna (nome) fica fixa. */
+  #fs-extrato { min-width: 1180px; }
+  #fs-extrato .fs-ex-nome { position: sticky; left: 0; z-index: 1; background: var(--icf-surface); min-width: 150px; max-width: 190px; white-space: normal; box-shadow: 1px 0 0 var(--icf-line); }
+  #fs-extrato thead .fs-ex-nome { z-index: 3; background: var(--icf-inset); }
+  #fs-extrato th { white-space: normal; vertical-align: bottom; min-width: 86px; line-height: 1.25; }
+  #fs-extrato tr.fs-ex-total td { font-weight: 700; background: color-mix(in srgb, var(--icf-inset) 85%, var(--icf-surface)); }
+  #fs-extrato tr.fs-ex-total td.fs-ex-nome { background: var(--icf-inset); }
+  #fs-extrato td.fs-ex-card { padding-left: 24px; }
+  #fs-extrato tfoot td.fs-ex-nome { z-index: 2; background: var(--icf-inset); }
+  .fs-ex-grupo { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 6px; align-items: center; width: 100%; }
+  .fs-ex-grupo::before { content: '⊟'; color: var(--icf-ink-3); font-weight: 400; }
+  .fs-ex-grupo[aria-expanded="false"]::before { content: '⊞'; }
+  .fs-ex-grupo:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: 1px; }
+  .fs-card.fs-expandido #fs-extrato .fs-ex-nome { min-width: 240px; max-width: 380px; }
   .fs-grupo td { padding: 0; background: var(--icf-inset); }
   .fs-grupo button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; gap: 8px; align-items: center; padding: 5px 7px; font-weight: 700; }
   .fs-grupo button::before { content: '⊟'; color: var(--icf-ink-3); }
@@ -180,7 +194,7 @@
     <section class="fs-card"><h2>Calendário Visita e Previsão de Fechamento</h2><div class="fs-nota">Dia (linhas) e mês/ano (colunas) da previsão de fechamento.</div><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-cal"></table></div></section>
     <section class="fs-card"><h2>Tarefas em andamento</h2><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-tarefas"></table></div></section>
     <section class="fs-card"><h2>Extrato Geral</h2>
-      <div class="fs-nota fs-baixar"><span id="fs-n-baixar">Cards com os filtros acima.</span><button type="button" class="fs-btn-xls" id="fs-baixar">Baixar Excel</button></div>
+      <div class="fs-nota fs-baixar"><span id="fs-n-baixar">Cards com os filtros acima. Role para o lado para ver todas as colunas (as mesmas do Excel).</span><button type="button" class="fs-btn-xls" id="fs-baixar">Baixar Excel</button></div>
       <div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-extrato"></table></div></section>
   </div>
 </div>
@@ -576,21 +590,61 @@
   }
 
   // ---- extrato geral: vendedor > card | primeiro status ----
+  // ---- Extrato Geral: as mesmas colunas e contas do Excel (modelo do Power BI; regras em server/extratoFunil.js).
+  // Linha "Total" por vendedor (clique para abrir/fechar os cards), os cards e o Total geral; rola para o lado.
+  var DIA_MS = 86400000;
+  function diaDe(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; }
+  function diaHoraDe(v) { var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(v || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null; }
+  function diasEntre(de, ate) { return de != null && ate != null ? (ate - de) / DIA_MS : null; }
+  function mediaDe(l) { var v = l.filter(function (x) { return x != null; }); return v.length ? v.reduce(function (s, x) { return s + x; }, 0) / v.length : null; }
+  function contatoDe(nome) { return semAcento(String(nome || '').replace(/\s+-\s*\d+\s*$/, '')).toUpperCase().trim(); }
+  function linhaDoCard(r) {
+    var cad = diaDe(r.dataAbertura), prev = diaDe(r.previsaoFechamento), aceite = diaHoraDe(r.dataAceite), valor = Number(r.valorProposta) || 0;
+    return { nome: r.codigo + ' | ' + (r.nome || '—'), status: r.etapa || '', cadastro: cad, previsao: prev, kwh: r.valorKwh == null ? null : Number(r.valorKwh), valor: valor,
+      cards: 1, contatos: 1, ticket: valor, diasAceite: diasEntre(cad, aceite), aceiteFech: diasEntre(aceite, prev), diasFech: diasEntre(cad, prev), cliente: contatoDe(r.nome) };
+  }
+  function linhaDeTotal(rotulo, linhas) {
+    var datas = function (k) { return linhas.map(function (x) { return x[k]; }).filter(function (x) { return x != null; }); };
+    var cad = datas('cadastro'), prev = datas('previsao'), kwhs = linhas.map(function (x) { return x.kwh; }).filter(function (x) { return x != null; });
+    var valor = linhas.reduce(function (s, x) { return s + x.valor; }, 0), clientes = {};
+    linhas.forEach(function (x) { if (x.cliente) clientes[x.cliente] = true; });
+    return { nome: rotulo, status: linhas.map(function (x) { return x.status; }).filter(Boolean).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); })[0] || '',
+      cadastro: cad.length ? Math.min.apply(null, cad) : null, previsao: prev.length ? Math.max.apply(null, prev) : null,
+      kwh: kwhs.length ? kwhs.reduce(function (s, x) { return s + x; }, 0) : null, valor: valor, cards: linhas.length, contatos: Object.keys(clientes).length,
+      ticket: linhas.length ? valor / linhas.length : 0, diasAceite: mediaDe(linhas.map(function (x) { return x.diasAceite; })),
+      aceiteFech: mediaDe(linhas.map(function (x) { return x.aceiteFech; })), diasFech: mediaDe(linhas.map(function (x) { return x.diasFech; })) };
+  }
+  var COLS_EXTRATO = [
+    ['status', 'Primeiro Status', ''], ['cadastro', 'Data de cadastro', 'data'], ['previsao', 'Previsão de fechamento mais recente', 'data'],
+    ['kwh', 'Valor proposta kWh', 'dec'], ['valor', 'Valor Proposta', 'brl'], ['cards', 'Quantidade Cards', 'int'], ['contatos', 'Contatos', 'int'],
+    ['ticket', 'Ticket médio', 'brl'], ['diasAceite', 'Dias até o aceite da proposta', 'dec'], ['aceiteFech', 'Tempo entre aceite e fechamento', 'dec'],
+    ['diasFech', 'Dias até o fechamento da proposta', 'dec'],
+  ];
+  function celulaExtrato(v, tipo) {
+    if (v == null || v === '') return '<td class="' + (tipo ? 'num ' : '') + 'zero">—</td>';
+    if (tipo === 'data') { var d = new Date(v); return '<td class="num">' + String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear() + '</td>'; }
+    if (tipo === 'brl') return '<td class="num">' + BRL.format(v) + '</td>';
+    if (tipo === 'dec') return '<td class="num">' + DEC.format(v) + '</td>';
+    if (tipo === 'int') return '<td class="num">' + Number(v).toLocaleString('pt-BR') + '</td>';
+    return '<td>' + esc(v) + '</td>';
+  }
   function extrato(l) {
     var t = el('fs-extrato');
     if (!l.length) { t.innerHTML = '<tbody><tr><td class="fs-vazio">Sem cards no filtro.</td></tr></tbody>'; return; }
     var g = {};
-    l.forEach(function (r) { var k = r.vendedor || '(Em branco)'; (g[k] = g[k] || []).push(r); });
+    l.forEach(function (r) { var k = r.vendedor || '(Em branco)'; (g[k] = g[k] || []).push(linhaDoCard(r)); });
     var nomes = Object.keys(g).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
-    t.style.tableLayout = 'fixed';
-    t.innerHTML = '<colgroup><col style="width:62%"><col style="width:38%"></colgroup><thead><tr><th>Vendedor</th><th>Primeiro Status</th></tr></thead><tbody>' + nomes.map(function (n) {
-      var aberto = !fechados[n];
-      var primeiro = g[n].slice().sort(function (a, b) { return (a.ordemEtapa == null ? 90 : a.ordemEtapa) - (b.ordemEtapa == null ? 90 : b.ordemEtapa); })[0];
-      return '<tr class="fs-grupo"><td colspan="2"><button type="button" data-grupo="' + esc(n) + '" aria-expanded="' + aberto + '">' + esc(n) + '<small>' + g[n].length + ' card(s)</small></button></td></tr>' +
-        (aberto ? g[n].sort(function (a, b) { return b.codigo - a.codigo; }).map(function (r) {
-          return '<tr><td class="quebra" style="padding-left:20px">' + esc(r.codigo) + ' | ' + esc(r.nome || '—') + '</td><td class="quebra">' + esc(r.etapa || '—') + '</td></tr>';
-        }).join('') : '');
-    }).join('') + '</tbody><tfoot><tr><td>Total</td><td>' + l.length + ' card(s)</td></tr></tfoot>';
+    var todas = [];
+    t.style.tableLayout = '';
+    var linha = function (x, classe, primeira) { return '<tr' + (classe ? ' class="' + classe + '"' : '') + '>' + primeira + COLS_EXTRATO.map(function (c) { return celulaExtrato(x[c[0]], c[2]); }).join('') + '</tr>'; };
+    t.innerHTML = '<thead><tr><th class="fs-ex-nome">Vendedor / Código-Nome</th>' + COLS_EXTRATO.map(function (c) { return '<th' + (c[2] ? ' class="num"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      nomes.map(function (n) {
+        var cards = g[n].sort(function (a, b) { return parseInt(b.nome, 10) - parseInt(a.nome, 10); });
+        todas = todas.concat(cards);
+        var aberto = !fechados[n], tot = linhaDeTotal(n, cards);
+        return linha(tot, 'fs-ex-total', '<td class="fs-ex-nome"><button type="button" class="fs-ex-grupo" data-grupo="' + esc(n) + '" aria-expanded="' + aberto + '">' + esc(n) + '</button></td>') +
+          (aberto ? cards.map(function (x) { return linha(x, '', '<td class="fs-ex-nome fs-ex-card">' + esc(x.nome) + '</td>'); }).join('') : '');
+      }).join('') + '</tbody><tfoot>' + linha(linhaDeTotal('Total geral', todas), '', '<td class="fs-ex-nome">Total geral</td>') + '</tfoot>';
   }
 
   function desenhar() {
