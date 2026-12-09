@@ -34,7 +34,7 @@ export function Layout({
             <h1 className="sr-only">ICF Energy</h1>
           </div>
 
-          <nav aria-label="Áreas do painel" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5 sm:order-none sm:w-auto sm:flex-1">
+          <nav aria-label="Áreas do painel" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:order-none sm:w-auto sm:flex-1 [&::-webkit-scrollbar]:hidden">
             {abas.map((a) => {
               const ativa = a.k === aba
               if (a.href) {
@@ -45,7 +45,7 @@ export function Layout({
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Abre o site numa nova guia"
-                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                    className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white"
                   >
                     {a.rotulo}
                     <span aria-hidden="true">↗</span>

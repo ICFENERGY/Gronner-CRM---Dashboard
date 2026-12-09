@@ -78,10 +78,13 @@
   .fs-mapa svg path.uf:hover { filter: brightness(.93); }
   .fs-mapa svg text.sigla { font-weight: 700; fill: var(--icf-ink-2); text-anchor: middle; dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: var(--icf-surface); stroke-width: 3px; opacity: .85; }
   .fs-mapa svg circle.destaque { fill: var(--icf-warn, #d9822b); stroke-width: 2.5; }
-  .fs-mapa-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px 0; font-size: 11.5px; color: var(--icf-ink-3); }
+  .fs-mapa-zoom { display: none; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px 0; font-size: 11.5px; color: var(--icf-ink-3); }
+  .fs-card.fs-expandido .fs-mapa-zoom { display: flex; }
   .fs-mapa-zoom button { font: inherit; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 5px; border: 1px solid var(--icf-line-strong); background: var(--icf-surface); color: var(--icf-ink-2); cursor: pointer; }
   .fs-mapa-zoom button[aria-pressed="true"] { background: #1b3550; border-color: #1b3550; color: #fff; }
-  .fs-mapa-lista { max-height: 170px; padding: 0 10px 10px; }
+  /* Visão normal: só o mapa (mesmo tamanho dos outros quadros da linha). A lista aparece com o quadro expandido. */
+  .fs-mapa-lista { display: none; padding: 0 10px 10px; }
+  .fs-card.fs-expandido .fs-mapa-lista { display: block; }
   .fs-mapa-lista tbody tr:hover { background: var(--icf-brand-soft); }
   .fs-card.fs-expandido.fs-card-mapa { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); grid-template-rows: auto auto auto 1fr; }
   .fs-card.fs-expandido.fs-card-mapa > h2, .fs-card.fs-expandido.fs-card-mapa > .fs-nota, .fs-card.fs-expandido.fs-card-mapa > .fs-mapa-zoom { grid-column: 1 / -1; }
@@ -410,7 +413,11 @@
     return function (lon, lat) { return [rx[0] * lon + rx[1], ry[0] * lat + ry[1]]; };
   }
   // ---- Cidades: estados pintados pela quantidade de cards, bolhas por cidade, aproximação e lista das cidades ----
-  var zoomMapa = 'dados', ultimoMapa = [];
+  var zoomMapa = 'brasil', ultimoMapa = [];
+  // Ao fechar o quadro expandido, o mapa volta ao Brasil inteiro (visão normal).
+  document.addEventListener('fs-quadro-fechado', function (e) { if (e.target.classList.contains('fs-card-mapa')) { zoomMapa = 'brasil'; mapa(ultimoMapa); } });
+  // Ao expandir o mapa sem clicar num estado, aproxima nas cidades.
+  document.addEventListener('fs-quadro-aberto', function (e) { if (e.target.classList.contains('fs-card-mapa')) { if (zoomMapa === 'brasil') zoomMapa = 'dados'; mapa(ultimoMapa); } });
   function mapa(l) {
     var m = window.MAPA_BRASIL, svg = el('fs-mapa');
     if (!m) return;
@@ -461,14 +468,16 @@
     var fs = 22 * Math.max(k, 0.32), ocupado = [], nomes = '';
     lista.slice(0, 20).forEach(function (c) {
       if (ocupado.length >= 12) return;
-      var x = c.p[0] + 10 * Math.max(k, 0.3), y = c.p[1] + 4 * Math.max(k, 0.3), w = c.nome.length * fs * 0.56, h = fs;
-      var caixa = [x, y - h * 0.8, x + w, y + h * 0.25];
+      var x = c.p[0] + 10 * Math.max(k, 0.3), y = c.p[1] + 4 * Math.max(k, 0.3), w = c.nome.length * fs * 0.56, h = fs, fim = '';
+      // Perto da borda direita do mapa, o nome vai para a esquerda da bolha (não fica cortado).
+      if (x + w > vb[0] + vb[2]) { x = c.p[0] - 10 * Math.max(k, 0.3); fim = ' text-anchor="end"'; }
+      var caixa = fim ? [x - w, y - h * 0.8, x, y + h * 0.25] : [x, y - h * 0.8, x + w, y + h * 0.25];
       if (ocupado.some(function (o) { return caixa[0] < o[2] && caixa[2] > o[0] && caixa[1] < o[3] && caixa[3] > o[1]; })) return;
       ocupado.push(caixa);
-      nomes += '<text class="cid" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" style="font-size:' + fs.toFixed(1) + 'px;stroke-width:' + (4 * Math.max(k, 0.32)).toFixed(1) + 'px">' + esc(c.nome) + '</text>';
+      nomes += '<text class="cid"' + fim + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" style="font-size:' + fs.toFixed(1) + 'px;stroke-width:' + (4 * Math.max(k, 0.32)).toFixed(1) + 'px">' + esc(c.nome) + '</text>';
     });
     svg.innerHTML = ufs + siglas + bolhas + nomes;
-    el('fs-n-mapa').textContent = lista.length ? lista.length + ' cidade(s) em ' + Object.keys(porUf).length + ' estado(s)' + (l.length - comPos ? ' · ' + (l.length - comPos) + ' card(s) sem localização' : '') + '. Clique num estado para aproximar.' : 'Sem localização nos cards do filtro.';
+    el('fs-n-mapa').textContent = lista.length ? lista.length + ' cidade(s)' + (l.length - comPos ? ' · ' + (l.length - comPos) + ' card(s) sem localização' : '') + '. Clique num estado para aproximar.' : 'Sem localização nos cards do filtro.';
     // Botões de aproximação e lista das cidades
     el('fs-mapa-zoom').innerHTML =
       '<button type="button" data-zoom="dados"' + (zoomMapa === 'dados' ? ' aria-pressed="true"' : '') + '>Ajustar às cidades</button>' +
@@ -495,7 +504,16 @@
     var z = e.target.closest('#fs-mapa-zoom [data-zoom]');
     if (z) { zoomMapa = z.dataset.zoom; mapa(ultimoMapa); return; }
     var u = e.target.closest('#fs-mapa path.uf');
-    if (u) { zoomMapa = zoomMapa === 'uf:' + u.dataset.uf ? 'dados' : 'uf:' + u.dataset.uf; mapa(ultimoMapa); }
+    if (!u) return;
+    var card = u.closest('.fs-card');
+    if (card && !card.classList.contains('fs-expandido')) {
+      // Visão normal: abre o quadro expandido já aproximado no estado.
+      zoomMapa = 'uf:' + u.dataset.uf;
+      var b = card.querySelector('.fs-expandir'); if (b) b.click();
+      mapa(ultimoMapa);
+      return;
+    }
+    zoomMapa = zoomMapa === 'uf:' + u.dataset.uf ? 'dados' : 'uf:' + u.dataset.uf; mapa(ultimoMapa);
   });
   // Passar o mouse numa cidade da lista destaca a bolha no mapa.
   document.addEventListener('mouseover', function (e) {
@@ -706,6 +724,7 @@
     b.textContent = '⤢'; b.setAttribute('aria-label', 'Expandir o quadro ' + card.dataset.titulo); b.title = 'Expandir';
     b.setAttribute('aria-expanded', 'false');
     avisar(false);
+    card.dispatchEvent(new CustomEvent('fs-quadro-fechado', { bubbles: true }));
     b.focus({ preventScroll: true });
   }
   function abrir(card) {
@@ -720,6 +739,7 @@
     b.textContent = '✕'; b.setAttribute('aria-label', 'Fechar o quadro ' + card.dataset.titulo); b.title = 'Fechar (Esc)';
     b.setAttribute('aria-expanded', 'true');
     b.focus({ preventScroll: true });
+    card.dispatchEvent(new CustomEvent('fs-quadro-aberto', { bubbles: true }));
   }
   document.querySelectorAll('.fs-card > h2').forEach(function (h) {
     var card = h.parentNode;
