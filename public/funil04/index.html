@@ -104,7 +104,7 @@
     <div class="fs-campo" title="Ano de abertura do card"><span id="fs-ano-rot">Ano</span><div class="fs-caixa" id="fs-ano" data-rotulo="Ano"></div></div>
     <div class="fs-campo" title="Mês de abertura do card"><span id="fs-mes-rot">Mês</span><div class="fs-caixa" id="fs-mes" data-rotulo="Mês"></div></div>
     <div class="fs-campo" title="Etapa do card no Funil de Vendas Solar (04)"><span id="fs-status-rot">Status</span><div class="fs-caixa" id="fs-status" data-rotulo="Status"></div></div>
-    <div class="fs-campo" title="Tipo da proposta do card, como no Groner"><span id="fs-tipo-neg-rot">Tipo de negócio</span><div class="fs-caixa" id="fs-tipo-neg" data-rotulo="Tipo de negócio"></div></div>
+    <div class="fs-campo" title="Tipo de projeto do card, como no Groner"><span id="fs-tipo-neg-rot">Tipo de projeto</span><div class="fs-caixa" id="fs-tipo-neg" data-rotulo="Tipo de projeto"></div></div>
     <div class="fs-campo"><span id="fs-vendedor-rot">Vendedor</span><div class="fs-caixa" id="fs-vendedor" data-rotulo="Vendedor"></div></div>
     <div class="fs-campo"><span id="fs-cliente-rot">Cliente</span><div class="fs-caixa" id="fs-cliente" data-rotulo="Cliente"></div></div>
     <button type="button" class="fs-botao" id="fs-limpar">Limpar Filtros</button>
@@ -218,7 +218,7 @@
     var f = filtros();
     var em = function (set, v) { return !set.size || set.has(String(v == null || v === '' ? '' : v)); };
     return dados.filter(function (r) {
-      return em(f.ano, r.ano) && em(f.mes, r.mes) && em(f.status, r.etapa) && em(f.tipoNeg, r.tipoNegocio || SEM_TIPO) &&
+      return em(f.ano, r.ano) && em(f.mes, r.mes) && em(f.status, r.etapa) && em(f.tipoNeg, r.tipoProjeto || SEM_TIPO) &&
         em(f.vendedor, r.vendedor) && em(f.cliente, r.nome);
     });
   }
@@ -272,7 +272,7 @@
     var ordem = {}; dados.forEach(function (r) { ordem[r.etapa] = r.ordemEtapa == null ? 90 : r.ordemEtapa; });
     var st = conta(function (r) { return r.etapa; });
     preencher('fs-status', Object.keys(st).sort(function (a, b) { return ordem[a] - ordem[b]; }).map(function (e) { return { v: e, r: e, n: st[e] }; }));
-    var tipos = conta(function (r) { return r.tipoNegocio || SEM_TIPO; });
+    var tipos = conta(function (r) { return r.tipoProjeto || SEM_TIPO; });
     preencher('fs-tipo-neg', Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return { v: k, r: k === SEM_TIPO ? '(Em branco)' : k, n: tipos[k] }; }));
     var vend = conta(function (r) { return r.vendedor; });
     preencher('fs-vendedor', Object.keys(vend).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (v) { return { v: v, r: v, n: vend[v] }; }));

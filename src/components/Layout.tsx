@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { IcfLogo } from './IcfLogo'
 import { ThemeToggle } from './ThemeToggle'
 
-export interface AbaItem { k: string; rotulo: string; badge?: number }
+/** href: em vez de abrir uma aba do painel, o botão abre esse site numa nova guia. */
+export interface AbaItem { k: string; rotulo: string; badge?: number; href?: string }
 
 /**
  * Moldura do painel: faixa azul-marinho da marca (fixa no topo) com a logo,
@@ -36,6 +37,22 @@ export function Layout({
           <nav aria-label="Áreas do painel" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-0.5 sm:order-none sm:w-auto sm:flex-1">
             {abas.map((a) => {
               const ativa = a.k === aba
+              if (a.href) {
+                return (
+                  <a
+                    key={a.k}
+                    href={a.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abre o site numa nova guia"
+                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    {a.rotulo}
+                    <span aria-hidden="true">↗</span>
+                    <span className="sr-only">(abre em nova guia)</span>
+                  </a>
+                )
+              }
               return (
                 <button
                   key={a.k}

@@ -99,3 +99,46 @@ export function montarPropostasEngenharia(propostas = [], projetos = []) {
     })
     .sort((a, b) => String(b.dataHora ?? '').localeCompare(String(a.dataHora ?? '')) || (b.codigo - a.codigo))
 }
+
+/** Colunas do Excel da Visão detalhada (as mesmas da tabela da tela): [cabeçalho, campo, largura]. */
+export const COLUNAS_DETALHE = [
+  ['Nº do card', 'cardId', 11],
+  ['Nº da proposta', 'codigo', 13],
+  ['Data de cadastro', 'data', 14],
+  ['Engenheiro', 'engenheiro', 24],
+  ['Vendedor', 'vendedor', 24],
+  ['Nome do negócio', 'cliente', 36],
+  ['Tipo do negócio', 'tipoNegocio', 30],
+  ['Status (funil 08)', 'status', 26],
+  ['kWp', 'kwp', 10],
+  ['Valor total', 'valorTotal', 16],
+]
+
+/** Planilha .xlsx da Visão detalhada: uma linha por proposta, na ordem recebida, e a linha Total no fim. */
+export async function gerarDetalheXlsx(linhas = []) {
+  const { default: escrever } = await import('write-excel-file/node')
+  const cabecalho = COLUNAS_DETALHE.map(([nome]) => ({ value: nome, fontWeight: 'bold', backgroundColor: '#D9E1F2', wrap: true }))
+  const celula = (k, v) => {
+    if (v === null || v === undefined || v === '') return null
+    if (k === 'data') {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v))
+      return m ? { value: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), type: Date, format: 'dd/mm/yyyy' } : { value: String(v), type: String }
+    }
+    if (typeof v === 'number') return { value: v, type: Number, format: k === 'valorTotal' ? '"R$" #,##0.00' : k === 'kwp' ? '0.00' : '0' }
+    return { value: String(v), type: String }
+  }
+  const dados = linhas.map((l) => COLUNAS_DETALHE.map(([, k]) => celula(k, l[k])))
+  const total = linhas.reduce((s, l) => s + (Number(l.valorTotal) || 0), 0)
+  const rodape = COLUNAS_DETALHE.map(([, k], i) => {
+    if (i === 0) return { value: `Total · ${linhas.length} proposta(s)`, type: String, fontWeight: 'bold' }
+    if (k === 'valorTotal') return { value: total, type: Number, format: '"R$" #,##0.00', fontWeight: 'bold' }
+    return null
+  })
+  const buffer = await escrever([{
+    data: [cabecalho, ...dados, rodape],
+    sheet: 'Visão detalhada',
+    columns: COLUNAS_DETALHE.map(([, , width]) => ({ width })),
+    stickyRowsCount: 1,
+  }]).toBuffer()
+  return Buffer.from(buffer)
+}

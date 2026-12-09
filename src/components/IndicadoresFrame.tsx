@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
  * Mostra uma página estática do painel dentro de um iframe: /indicadores (Visão Geral, Vendas e Engenharia) e /pieta (aba Pieta).
  * A página avisa a própria altura por postMessage, então só a página do painel rola.
  */
-export type GrupoFrame = 'geral' | 'vendas' | 'funil04' | 'engenharia' | 'propostas' | 'pieta' | 'custos'
+export type GrupoFrame = 'geral' | 'vendas' | 'funil04' | 'engenharia' | 'propostas' | 'pieta'
 
 const PAGINAS: Record<GrupoFrame, { titulo: string; url: string; hash: string }> = {
   geral: { titulo: 'Indicadores: visão geral', url: '/indicadores/index.html?embed=1&grupo=geral', hash: '#dash' },
@@ -15,7 +15,6 @@ const PAGINAS: Record<GrupoFrame, { titulo: string; url: string; hash: string }>
   // Controle de propostas por engenheiro e por dia (relatório de propostas do Groner).
   propostas: { titulo: 'Engenharia: propostas', url: '/propostas/index.html?embed=1', hash: '' },
   // Espelho do ICF Custo (custo das licenças de TI e IA).
-  custos: { titulo: 'Custos de licenças', url: '/custos/index.html?embed=1', hash: '' },
   pieta: { titulo: 'Pieta: SLA de atendimento', url: '/pieta/index.html?embed=1', hash: '' },
 }
 

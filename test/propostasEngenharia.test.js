@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ETAPAS_FUNIL_08, montarPropostasEngenharia } from '../server/propostasEngenharia.js'
+import { COLUNAS_DETALHE, ETAPAS_FUNIL_08, gerarDetalheXlsx, montarPropostasEngenharia } from '../server/propostasEngenharia.js'
 import { mapProposta } from '../server/mappers.js'
 
 // Dados fictícios.
@@ -59,4 +59,19 @@ test('propostas da engenharia: engenheiro = quem criou, vendedor/cidade do card,
   assert.equal(velha.valorTotal, 30000)
   assert.equal(velha.valorKwh, 1.25)
   assert.equal(velha.qtdPlacas, 10)
+})
+
+test('propostas: Excel da Visão detalhada tem as colunas da tabela e a linha Total', async () => {
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const linhas = [
+    { cardId: 9001, codigo: 501, data: '2026-11-17', engenheiro: 'Engenheira Teste', vendedor: 'Vendedor Teste', cliente: 'Cliente Teste', tipoNegocio: '**B2C_Residencial', status: 'PROPOSTA CRIADA', kwp: 6.2, valorTotal: 30000 },
+    { cardId: 9002, codigo: 502, data: '2026-11-18', engenheiro: 'Engenheira Teste', vendedor: null, cliente: 'Cliente Dois', tipoNegocio: null, status: 'PROPOSTA CRIADA', kwp: null, valorTotal: 12500.5 },
+  ]
+  const buf = await gerarDetalheXlsx(linhas)
+  assert.equal(buf.subarray(0, 2).toString(), 'PK')
+  const zip = unzipSync(new Uint8Array(buf))
+  const texto = Object.entries(zip).filter(([n]) => /sharedStrings|sheet1\.xml/.test(n)).map(([, v]) => strFromU8(v)).join('\n')
+  for (const [nome] of COLUNAS_DETALHE) assert.ok(texto.includes(nome), `coluna ${nome}`)
+  assert.ok(texto.includes('Total · 2 proposta(s)'))
+  assert.ok(texto.includes('42500.5'), 'soma do valor total') // 30000 + 12500,5
 })
