@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { CaixaSelecao } from '../../components/CaixaSelecao'
+import { baixarPlanilha } from '../../lib/baixarPlanilha'
 import type { UsinaRaw, UsinasRawResponse } from '../../api/types'
 import { DetailRow, Modal } from '../../components/Modal'
 import { currency, decimal } from '../../lib/palette'
@@ -112,6 +113,35 @@ type Filtros = { busca: string; uf: string[]; cidade: string[]; concessionaria: 
 const FILTROS_VAZIOS: Filtros = { busca: '', uf: [], cidade: [], concessionaria: [], classe: [], status: [] }
 const passa = (marcados: string[], v: string | null | undefined) => !marcados.length || (v != null && marcados.includes(v))
 
+// Excel com todas as usinas (sem os filtros da tela), na ordem da tabela.
+function baixarUsinas(usinas: UsinaRaw[]) {
+  const n = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : v)
+  return baixarPlanilha('usinas', [{
+    nome: 'Usinas',
+    colunas: [
+      { titulo: 'Usina', largura: 34 }, { titulo: 'Cliente', largura: 30 }, { titulo: 'Cidade', largura: 20 }, { titulo: 'UF', largura: 6 },
+      { titulo: 'Concessionária', largura: 18 }, { titulo: 'Classe', largura: 13 }, { titulo: 'Plano', largura: 14 },
+      { titulo: 'Potência (kWp)', tipo: 'numero', largura: 13 }, { titulo: 'Data de instalação', tipo: 'data', largura: 15 },
+      { titulo: 'Mês/ano', largura: 15 }, { titulo: 'Prognóstico (kWh/mês)', tipo: 'numero', largura: 16 }, { titulo: 'Geração do mês (kWh)', tipo: 'numero', largura: 16 },
+      { titulo: 'Desempenho do mês (%)', tipo: 'numero', largura: 15 }, { titulo: 'Desempenho 30 dias (%)', tipo: 'numero', largura: 15 },
+      { titulo: 'Desempenho 3 meses (%)', tipo: 'numero', largura: 15 }, { titulo: 'Desempenho 12 meses (%)', tipo: 'numero', largura: 16 },
+      { titulo: 'Status de desempenho', largura: 20 }, { titulo: 'Status de monitoramento', largura: 20 },
+      { titulo: 'Energia gerada acumulada (kWh)', tipo: 'numero', largura: 20 }, { titulo: 'Total investido (R$)', tipo: 'moeda', largura: 18 },
+      { titulo: 'Chamados abertos', tipo: 'numero', largura: 12 }, { titulo: 'Unidades consumidoras', largura: 24 }, { titulo: 'Observação', largura: 40 },
+      { titulo: 'Fonte', largura: 12 },
+    ],
+    linhas: usinas.map((u) => [
+      u.nome, u.cliente, u.cidade, ufValida(u.estado) ?? null, u.concessionaria, u.classe, u.plano,
+      n(u.potenciaKwp), u.dataInstalacao, u.mesAnoRecente, n(u.prognosticoKwhMes), n(u.geracaoKwhMes),
+      n(u.desempenhoMesPct), n(u.desempenho30dPct), n(u.desempenhoMedio3mPct), n(u.desempenho12mPct),
+      statusDe(u), u.statusMonitoramento, n(u.energiaGeradaAcumuladaKwh), n(u.totalInvestido),
+      n(u.ticketsAbertos), (u.unidadesConsumidoras ?? []).join(', ') || null, u.observacao,
+      u.fonte === 'solarz' ? 'SolarZ' : u.fonte === 'relatorio' ? 'Relatório' : null,
+    ]),
+    rodape: ['Total', `${usinas.length} usinas`, null, null, null, null, null, usinas.reduce((s, u) => s + (u.potenciaKwp ?? 0), 0)],
+  }])
+}
+
 function EtiquetaStatus({ s }: { s: StatusDesempenho }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
@@ -125,6 +155,8 @@ function TabelaCompleta({ usinas, rodapeDireita, onAbrir }: { usinas: UsinaRaw[]
   const [f, setF] = useState<Filtros>(FILTROS_VAZIOS)
   const muda = (k: Exclude<keyof Filtros, 'busca'>) => (v: string[]) => setF((x) => ({ ...x, [k]: v }))
   const ativos = !!f.busca || f.uf.length + f.cidade.length + f.concessionaria.length + f.classe.length + f.status.length > 0
+  const [baixando, setBaixando] = useState(false)
+  const [erroDownload, setErroDownload] = useState<string | null>(null)
   const base = useMemo(() => [...usinas].sort((a, b) => (a.fonte === 'solarz' ? 0 : 1) - (b.fonte === 'solarz' ? 0 : 1) || (b.potenciaKwp ?? -1) - (a.potenciaKwp ?? -1) || a.nome.localeCompare(b.nome, 'pt-BR')), [usinas])
   const filtradas = base.filter((u) => {
     if (!passa(f.uf, ufValida(u.estado))) return false
@@ -144,7 +176,7 @@ function TabelaCompleta({ usinas, rodapeDireita, onAbrir }: { usinas: UsinaRaw[]
   const colunas = ['Usina', 'Cliente', 'Cidade', 'UF', 'Potência (kWp)', 'Mês/ano', 'Geração (kWh)', 'Desemp. mês', 'Status']
   return (
     <>
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_repeat(5,minmax(0,1fr))_auto]">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_repeat(5,minmax(0,1fr))_auto_auto]">
         <label className="min-w-0">
           <span className="sr-only">Buscar usina, cliente ou cidade</span>
           <input value={f.busca} onChange={(e) => { const busca = e.target.value; setF((x) => ({ ...x, busca })) }} placeholder="Buscar usina, cliente ou cidade…"
@@ -160,7 +192,13 @@ function TabelaCompleta({ usinas, rodapeDireita, onAbrir }: { usinas: UsinaRaw[]
           className="h-9 whitespace-nowrap rounded-[9px] border border-[var(--border-strong)] px-3.5 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-50">
           Limpar filtros
         </button>
+        <button type="button" disabled={baixando} title="Baixa todas as usinas em Excel, sem os filtros"
+          onClick={() => { setBaixando(true); setErroDownload(null); baixarUsinas(base).catch((e: Error) => setErroDownload(e.message)).finally(() => setBaixando(false)) }}
+          className="h-9 whitespace-nowrap rounded-[9px] border border-[#1d6f42] bg-[#1d6f42] px-3.5 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-wait disabled:opacity-60">
+          {baixando ? 'Gerando…' : `Baixar Excel (${usinas.length} usinas)`}
+        </button>
       </div>
+      {erroDownload && <p className="-mt-2 mb-3 text-sm text-red-600 dark:text-red-400">Não foi possível gerar o Excel: {erroDownload}</p>}
       <div className="max-h-[560px] overflow-auto rounded-[10px] border border-[var(--border)]">
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead>
