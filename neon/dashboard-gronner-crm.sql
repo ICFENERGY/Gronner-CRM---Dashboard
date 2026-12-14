@@ -45,7 +45,7 @@ create table if not exists public."DASHBOARD-GRONNER-CRM" (
   )),
   constraint dashboard_gronner_crm_entidade_chk check (entidade in (
     'projetos', 'tarefas', 'propostas', 'vendas', 'engenharia', 'pieta_projetos', 'solarz_usinas',
-    'pbi_deals', 'pbi_proposals', 'pbi_sales', 'pbi_tasks'
+    'pbi_deals', 'pbi_proposals', 'pbi_sales', 'pbi_tasks', 'mapa_regional'
   )),
   constraint dashboard_gronner_crm_chave_chk check (char_length(chave) between 1 and 200)
 );
@@ -54,7 +54,7 @@ create table if not exists public."DASHBOARD-GRONNER-CRM" (
 alter table public."DASHBOARD-GRONNER-CRM" drop constraint if exists dashboard_gronner_crm_entidade_chk;
 alter table public."DASHBOARD-GRONNER-CRM" add constraint dashboard_gronner_crm_entidade_chk check (entidade in (
   'projetos', 'tarefas', 'propostas', 'vendas', 'engenharia', 'pieta_projetos', 'solarz_usinas',
-    'pbi_deals', 'pbi_proposals', 'pbi_sales', 'pbi_tasks'
+    'pbi_deals', 'pbi_proposals', 'pbi_sales', 'pbi_tasks', 'mapa_regional'
 ));
 
 comment on table public."DASHBOARD-GRONNER-CRM" is

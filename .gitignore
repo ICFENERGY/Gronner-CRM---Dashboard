@@ -32,3 +32,8 @@ docs/data_*.json
 docs/index.html
 docs/SLA de Atendimento.html
 vite.audit.config.ts
+
+# Planilhas com dados pessoais (ex.: mapa REGIONAL): nunca vão para o Git (o repositório é público)
+docs/*.xlsx
+docs/*.xls
+docs/*.csv

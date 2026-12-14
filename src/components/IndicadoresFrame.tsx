@@ -6,13 +6,15 @@ import { useEffect, useRef, useState } from 'react'
  * Modo foco: a página pede { tipo: 'foco', ativo: true } quando um quadro é expandido; o iframe passa a ocupar a tela
  * visível (fixo, por cima do topo) até ela mandar ativo: false. A rolagem do painel volta ao mesmo ponto.
  */
-export type GrupoFrame = 'geral' | 'vendas' | 'funil04' | 'engenharia' | 'propostas' | 'pieta'
+export type GrupoFrame = 'geral' | 'vendas' | 'funil04' | 'mapa' | 'engenharia' | 'propostas' | 'pieta'
 
 const PAGINAS: Record<GrupoFrame, { titulo: string; url: string; hash: string }> = {
   geral: { titulo: 'Indicadores: visão geral', url: '/indicadores/index.html?embed=1&grupo=geral', hash: '#dash' },
   vendas: { titulo: 'Indicadores de vendas', url: '/indicadores/index.html?embed=1&grupo=vendas', hash: '#sales' },
   // Funil de Vendas Solar (04), no layout da página "Funil de Vendas" do Power BI.
   funil04: { titulo: 'Funil de Vendas Solar', url: '/funil04/index.html?embed=1', hash: '' },
+  // Mapa Regional: planilha "mapa REGIONAL" (experts e licenciados), sem dados pessoais.
+  mapa: { titulo: 'Mapa Regional', url: '/mapa/index.html?embed=1', hash: '' },
   engenharia: { titulo: 'Engenharia: gestão diária', url: '/indicadores/index.html?embed=1&grupo=engenharia', hash: '#gestao' },
   // Controle de propostas por engenheiro e por dia (relatório de propostas do Groner).
   propostas: { titulo: 'Engenharia: propostas', url: '/propostas/index.html?embed=1', hash: '' },

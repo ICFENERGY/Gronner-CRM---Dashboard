@@ -7,6 +7,7 @@
  *   POST /api/indicadores/funil-vendas/extrato  Excel do Extrato Geral (aba Funil de Vendas Solar); corpo { codigos: [...] }
  *   GET /api/indicadores/propostas-engenharia  propostas criadas (por engenheiro e dia) — aba Engenharia · Propostas
  *   POST /api/indicadores/propostas-engenharia/excel  Excel da Visão detalhada (aba Engenharia · Propostas); corpo { codigos: [...] }
+ *   GET /api/indicadores/mapa-regional  base do Mapa Regional (planilha importada, sem dados pessoais) — server/mapaRegional.js
  *   POST /api/indicadores/planilha  Excel da tabela que a tela manda (Pieta: SLA por mês; Vendas: Extrato geral) — server/planilha.js
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
  *   GET /api/indicadores/pieta/status  total, cobertura de equipamentos e data da última sincronização
@@ -40,6 +41,7 @@ import { buscarPorCodigo, chaveAcao, diaBrasilia, ENTIDADE_ACOES, calendarioCola
 import { registrarNoGroner } from './gronerAcoes.js'
 import { gerarDetalheXlsx, montarPropostasEngenharia } from './propostasEngenharia.js'
 import { gerarPlanilhaXlsx, validarPlanilha } from './planilha.js'
+import { lerMapaRegional } from './mapaRegional.js'
 import { gerarExtratoXlsx, montarLinhasExtrato } from './extratoFunil.js'
 import prazosArquivo from './data/sla-etapas.json' with { type: 'json' }
 
@@ -198,6 +200,18 @@ export function createIndicadoresRouter({
       res.set('Cache-Control', 'no-store')
       res.send(arquivo)
     } catch (err) { responderErro(res, err) }
+  })
+
+  // Mapa Regional: base importada da planilha (scripts/importar-mapa-regional.mjs), sem nome, e-mail nem telefone.
+  const mapaRegional = () => cached(`${prefixo}-mapa-regional`, ttlMs, async () => {
+    const cliente = pg()
+    if (!cliente) throw Object.assign(new Error('Banco de dados não configurado'), { status: 503 })
+    const base = await lerMapaRegional(cliente)
+    if (!base) throw Object.assign(new Error('Planilha do mapa regional ainda não importada'), { status: 404 })
+    return base
+  })
+  router.get('/mapa-regional', async (_req, res) => {
+    try { enviar(res, await mapaRegional()) } catch (err) { responderErro(res, err) }
   })
 
   router.get('/pieta', async (_req, res) => {

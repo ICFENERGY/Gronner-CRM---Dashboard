@@ -5,7 +5,7 @@ import { IndicadoresFrame } from './components/IndicadoresFrame'
 import { useTheme } from './hooks/useTheme'
 import { MonitoramentoSolarPage } from './pages/MonitoramentoSolarPage'
 
-export type Aba = 'geral' | 'vendas' | 'funil04' | 'usinas' | 'engenharia' | 'propostas' | 'pieta'
+export type Aba = 'geral' | 'vendas' | 'funil04' | 'mapa' | 'usinas' | 'engenharia' | 'propostas' | 'pieta'
 
 /** Custos de licenças fica no ICF Custo (site próprio): o botão abre o site, não uma aba do painel. */
 const ICF_CUSTO_URL = 'https://icfcusto.vercel.app/#inicio'
@@ -13,6 +13,7 @@ const ABAS: AbaItem[] = [
   { k: 'geral', rotulo: 'Visão Geral' },
   { k: 'vendas', rotulo: 'Vendas' },
   { k: 'funil04', rotulo: 'Funil de Vendas Solar' },
+  { k: 'mapa', rotulo: 'Mapa Regional' },
   { k: 'usinas', rotulo: 'Gestão de Usinas' },
   { k: 'engenharia', rotulo: 'Engenharia' },
   { k: 'propostas', rotulo: 'Engenharia · Propostas' },
@@ -54,6 +55,7 @@ export default function App() {
         {aba === 'geral' && <IndicadoresFrame grupo="geral" theme={theme} />}
         {aba === 'vendas' && <IndicadoresFrame grupo="vendas" theme={theme} />}
         {aba === 'funil04' && <IndicadoresFrame grupo="funil04" theme={theme} />}
+        {aba === 'mapa' && <IndicadoresFrame grupo="mapa" theme={theme} />}
         {aba === 'usinas' && <MonitoramentoSolarPage />}
         {aba === 'engenharia' && <IndicadoresFrame grupo="engenharia" theme={theme} />}
         {aba === 'propostas' && <IndicadoresFrame grupo="propostas" theme={theme} />}

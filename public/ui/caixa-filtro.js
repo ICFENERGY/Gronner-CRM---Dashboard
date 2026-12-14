@@ -10,6 +10,7 @@
  *      CaixaFiltro.valores(select) → ['a', 'b'] — [] quando é "todos"
  *      CaixaFiltro.tem(select, valor)            — true se o valor passa no filtro
  *      CaixaFiltro.aplicarTodos(raiz)            — todos os <select data-caixa> dentro de raiz
+ *      CaixaFiltro.manter(select, lista)         — depois de refazer as opções, mantém a seleção (sem evento)
  */
 (function () {
   var MULTI = '__varios__';
@@ -207,5 +208,7 @@
     tem: function (sel, v) { var l = valores(sel); return !l.length || l.indexOf(String(v == null ? '' : v)) >= 0; },
     aplicarTodos: function (raiz) { (raiz || document).querySelectorAll('select[data-caixa]').forEach(function (s) { aplicar(s); }); },
     definir: function (sel, lista) { if (sel && sel.__cf) { refletir(sel, lista || []); avisar(sel); } },
+    // Põe a lista marcada sem avisar a página (para quem refaz as opções do select e quer manter a seleção).
+    manter: function (sel, lista) { if (sel && sel.__cf) refletir(sel, lista || []); },
   };
 })();
