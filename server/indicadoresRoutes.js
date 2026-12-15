@@ -7,6 +7,7 @@
  *   POST /api/indicadores/funil-vendas/extrato  Excel do Extrato Geral (aba Funil de Vendas Solar); corpo { codigos: [...] }
  *   GET /api/indicadores/propostas-engenharia  propostas criadas (por engenheiro e dia) — aba Engenharia · Propostas
  *   POST /api/indicadores/propostas-engenharia/excel  Excel da Visão detalhada (aba Engenharia · Propostas); corpo { codigos: [...] }
+ *   GET /api/indicadores/operacao-comercial  cadência comercial (prospecção → expansão) — server/operacaoComercial.js
  *   GET /api/indicadores/mapa-regional  base do Mapa Regional (planilha importada, sem dados pessoais) — server/mapaRegional.js
  *   POST /api/indicadores/planilha  Excel da tabela que a tela manda (Pieta: SLA por mês; Vendas: Extrato geral) — server/planilha.js
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
@@ -42,6 +43,7 @@ import { registrarNoGroner } from './gronerAcoes.js'
 import { gerarDetalheXlsx, montarPropostasEngenharia } from './propostasEngenharia.js'
 import { gerarPlanilhaXlsx, validarPlanilha } from './planilha.js'
 import { lerMapaRegional } from './mapaRegional.js'
+import { montarOperacaoComercial } from './operacaoComercial.js'
 import { gerarExtratoXlsx, montarLinhasExtrato } from './extratoFunil.js'
 import prazosArquivo from './data/sla-etapas.json' with { type: 'json' }
 
@@ -210,6 +212,15 @@ export function createIndicadoresRouter({
     if (!base) throw Object.assign(new Error('Planilha do mapa regional ainda não importada'), { status: 404 })
     return base
   })
+  // Operação Comercial: uma linha por card (sem nome/contato), com as marcas do funil comercial.
+  const operacaoComercial = () => cached(`${prefixo}-operacao-comercial`, ttlMs, async () => {
+    const [projetosLidos, propostas, vendas] = await Promise.all([ler('projetos'), ler('propostas'), ler('vendas')])
+    return { atualizadoEm: await atualizadoEm('projetos', projetosLidos), ...montarOperacaoComercial(projetosLidos?.items ?? [], propostas?.items ?? [], vendas?.items ?? []) }
+  })
+  router.get('/operacao-comercial', async (_req, res) => {
+    try { enviar(res, await operacaoComercial()) } catch (err) { responderErro(res, err) }
+  })
+
   router.get('/mapa-regional', async (_req, res) => {
     try { enviar(res, await mapaRegional()) } catch (err) { responderErro(res, err) }
   })

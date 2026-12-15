@@ -5,13 +5,14 @@ import { IndicadoresFrame } from './components/IndicadoresFrame'
 import { useTheme } from './hooks/useTheme'
 import { MonitoramentoSolarPage } from './pages/MonitoramentoSolarPage'
 
-export type Aba = 'geral' | 'vendas' | 'funil04' | 'mapa' | 'usinas' | 'engenharia' | 'propostas' | 'pieta'
+export type Aba = 'geral' | 'vendas' | 'comercial' | 'funil04' | 'mapa' | 'usinas' | 'engenharia' | 'propostas' | 'pieta'
 
 /** Custos de licenças fica no ICF Custo (site próprio): o botão abre o site, não uma aba do painel. */
 const ICF_CUSTO_URL = 'https://icfcusto.vercel.app/#inicio'
 const ABAS: AbaItem[] = [
   { k: 'geral', rotulo: 'Visão Geral' },
   { k: 'vendas', rotulo: 'Vendas' },
+  { k: 'comercial', rotulo: 'Operação Comercial' },
   { k: 'funil04', rotulo: 'Funil de Vendas Solar' },
   { k: 'mapa', rotulo: 'Mapa Regional' },
   { k: 'usinas', rotulo: 'Gestão de Usinas' },
@@ -22,7 +23,7 @@ const ABAS: AbaItem[] = [
 ]
 
 /** Endereços antigos continuam abrindo a aba certa (links salvos). */
-const APELIDOS: Record<string, Aba> = { monitoramento: 'usinas', solarz: 'usinas', homologacao: 'pieta', comercial: 'vendas' }
+const APELIDOS: Record<string, Aba> = { monitoramento: 'usinas', solarz: 'usinas', homologacao: 'pieta' }
 
 /** Endereço → aba: #vendas, #usinas, #engenharia, #pieta; vazio ou desconhecido é a Visão Geral. */
 function lerEndereco(): Aba {
@@ -54,6 +55,7 @@ export default function App() {
       <ErrorBoundary key={aba}>
         {aba === 'geral' && <IndicadoresFrame grupo="geral" theme={theme} />}
         {aba === 'vendas' && <IndicadoresFrame grupo="vendas" theme={theme} />}
+        {aba === 'comercial' && <IndicadoresFrame grupo="comercial" theme={theme} />}
         {aba === 'funil04' && <IndicadoresFrame grupo="funil04" theme={theme} />}
         {aba === 'mapa' && <IndicadoresFrame grupo="mapa" theme={theme} />}
         {aba === 'usinas' && <MonitoramentoSolarPage />}

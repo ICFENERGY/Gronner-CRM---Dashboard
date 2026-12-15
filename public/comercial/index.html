@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{var _q=new URLSearchParams(location.search),_t=_q.get("tema");if(_q.get("embed")==="1"&&(_t==="dark"||_t==="light"))document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
+<title>Operação Comercial · ICF Energy</title>
+<!-- Servida pelo painel em /comercial (aba Operação Comercial). Dados: /api/indicadores/operacao-comercial
+     (server/operacaoComercial.js: projetos sincronizados do Groner + propostas + vendas; sem nome nem contato do cliente). -->
+<link rel="stylesheet" href="/ui/icf.css">
+<script src="/ui/caixa-filtro.js"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
+  html.embed body { padding: 4px 4px 16px; }
+  #oc-root { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .oc-topo { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--icf-radius); background: #1b3550; color: #fff; }
+  .oc-topo h1 { margin: 0; font-size: 19px; }
+  .oc-topo .sub { margin: 0; font-size: 12px; color: #c9d6e2; }
+  .oc-frase { margin: 0; font-size: 16px; line-height: 1.45; max-width: 90ch; }
+  .oc-frase b { color: #7fe0c0; }
+  .oc-filtros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+  @media (max-width: 900px) { .oc-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .oc-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .oc-campo > span { font-size: 12px; font-weight: 700; color: #fff; }
+  .oc-campo select { width: 100%; min-width: 0; height: 34px; padding: 0 10px; font: inherit; font-size: 13px; border-radius: 4px; border: 1px solid #c9d6e2; background: #fff; color: #132d46; }
+  .oc-botao { height: 34px; padding: 0 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border-radius: 4px; border: 2px solid #fff; background: transparent; color: #fff; }
+  .oc-botao:hover { background: rgba(255,255,255,.12); }
+  .oc-card { min-width: 0; display: flex; flex-direction: column; background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); overflow: hidden; }
+  .oc-card > h2 { margin: 0; padding: 7px 10px; background: #1b3550; color: #fff; font-size: 15px; font-weight: 700; text-align: center; }
+  .oc-nota { padding: 6px 12px 0; font-size: 11.5px; color: var(--icf-ink-3); }
+  .oc-corpo { padding: 10px 12px 12px; min-height: 0; flex: 1; }
+  .oc-linha { display: grid; gap: 14px; }
+  .oc-linha--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .oc-linha--2 { grid-template-columns: 1fr; } }
+  /* Etiquetas de cobertura */
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .tag.direto { color: var(--icf-ok, #14a05c); border-color: color-mix(in srgb, var(--icf-ok, #14a05c) 50%, transparent); background: color-mix(in srgb, var(--icf-ok, #14a05c) 10%, transparent); }
+  .tag.aproximacao { color: var(--icf-warn, #d9822b); border-color: color-mix(in srgb, var(--icf-warn, #d9822b) 50%, transparent); background: color-mix(in srgb, var(--icf-warn, #d9822b) 10%, transparent); }
+  .tag.sem { color: var(--icf-ink-3); border-color: var(--icf-line-strong); background: var(--icf-inset); }
+  .oc-legenda { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--icf-ink-3); padding: 8px 12px 0; }
+  /* Arquitetura */
+  .oc-etapas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1200px) { .oc-etapas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .oc-etapas { grid-template-columns: 1fr; } }
+  .oc-etapa h3 { margin: 0 0 8px; padding-bottom: 6px; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; border-bottom: 3px solid #1b3550; }
+  .oc-ind { padding: 8px 0; border-bottom: 1px solid var(--icf-line); display: grid; gap: 2px; }
+  .oc-ind:last-child { border-bottom: 0; }
+  .oc-ind .n { font-size: 12.5px; color: var(--icf-ink-2, var(--icf-ink)); }
+  .oc-ind b { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .oc-ind small { font-size: 11.5px; color: var(--icf-ink-3); }
+  /* Barras */
+  .oc-barras { display: flex; flex-direction: column; gap: 5px; }
+  .oc-barra { display: grid; grid-template-columns: minmax(110px, 26%) 1fr auto; gap: 10px; align-items: center; font-size: 12.5px; }
+  .oc-barra span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--icf-ink-2, var(--icf-ink)); }
+  .oc-barra i { display: block; height: 16px; border-radius: 3px; background: var(--cat-1, #2a78d6); min-width: 2px; }
+  .oc-barra.cinza i { background: var(--icf-neutral, #8a97a5); }
+  .oc-barra em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .oc-barra em small { font-weight: 500; color: var(--icf-ink-3); }
+  .oc-svg { width: 100%; height: auto; display: block; }
+  .oc-svg text { font-size: 10.5px; fill: var(--icf-ink-3); font-variant-numeric: tabular-nums; }
+  .oc-svg text.v { font-weight: 700; fill: var(--icf-ink); }
+  .oc-chave { display: flex; gap: 14px; font-size: 11.5px; color: var(--icf-ink-3); margin-bottom: 4px; }
+  .oc-chave i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  /* Tabelas */
+  .oc-tab-wrap { overflow: auto; max-height: 420px; }
+  .oc-card.ex-aberto .oc-tab-wrap { max-height: none; }
+  table.oc-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .oc-tab th, .oc-tab td { padding: 6px 8px; border-bottom: 1px solid var(--icf-line); text-align: left; vertical-align: top; }
+  .oc-tab th { position: sticky; top: 0; background: var(--icf-inset); color: var(--icf-ink-3); font-size: 11.5px; font-weight: 700; z-index: 1; white-space: nowrap; }
+  .oc-tab .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .oc-tab tbody tr[data-filtro] { cursor: pointer; }
+  .oc-tab tbody tr[data-filtro]:hover td { background: var(--icf-inset); }
+  .oc-tab .zero { color: var(--icf-ink-3); }
+  details.oc-regras { background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); padding: 10px 14px; font-size: 13px; }
+  details.oc-regras summary { cursor: pointer; font-weight: 700; }
+  details.oc-regras ul { margin: 8px 0 0; padding-left: 18px; color: var(--icf-ink-2, var(--icf-ink)); display: grid; gap: 4px; }
+  .oc-vazio { color: var(--icf-ink-3); font-size: 12.5px; padding: 8px 0; }
+  .oc-aviso { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--icf-warn, #a85d12) 14%, transparent); font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="oc-root">
+  <header class="oc-topo">
+    <div><h1>Operação Comercial · ICF Energy</h1><p class="sub" id="oc-fonte">Funil, cadência e indicadores: Prospecção → Qualificação → Proposta → Fechamento → Expansão. Carregando…</p></div>
+    <p class="oc-frase" id="oc-frase">—</p>
+    <div class="oc-filtros" role="group" aria-label="Filtros">
+      <label class="oc-campo"><span>Ano de entrada do lead</span><select id="oc-ano" aria-label="Ano de entrada do lead"><option value="">Todos</option></select></label>
+      <label class="oc-campo"><span>Mês de entrada</span><select id="oc-mes" aria-label="Mês de entrada"><option value="">Todos</option></select></label>
+      <label class="oc-campo"><span>Canal de origem</span><select id="oc-canal" aria-label="Canal de origem"><option value="">Todos</option></select></label>
+      <label class="oc-campo"><span>Segmento</span><select id="oc-seg" aria-label="Segmento"><option value="">Todos</option></select></label>
+      <label class="oc-campo"><span>Vendedor</span><select id="oc-vend" aria-label="Vendedor"><option value="">Todos</option></select></label>
+      <button type="button" class="oc-botao" id="oc-limpar">Limpar filtros</button>
+    </div>
+  </header>
+  <div id="oc-aviso" class="oc-aviso" hidden></div>
+
+  <section class="oc-card"><h2>Arquitetura da operação comercial</h2>
+    <div class="oc-legenda">Sobre cada indicador: <span class="tag direto">dado direto</span><span class="tag aproximacao">aproximação</span><span class="tag sem">sem dado no Groner</span></div>
+    <div class="oc-corpo"><div class="oc-etapas" id="oc-etapas"></div></div>
+  </section>
+
+  <section class="oc-card"><h2>Funil de conversão</h2><div class="oc-nota">Cada barra mostra quantos leads do período chegaram até a etapa; a porcentagem é sobre a etapa anterior.</div><div class="oc-corpo"><div class="oc-barras" id="oc-funil"></div></div></section>
+
+  <div class="oc-linha oc-linha--2">
+    <section class="oc-card"><h2>Entrada de leads e propostas por mês</h2><div class="oc-corpo" id="oc-g-entrada"></div></section>
+    <section class="oc-card"><h2>Vendas por mês da venda</h2><div class="oc-nota">A partir dos leads do período filtrado.</div><div class="oc-corpo" id="oc-g-vendas"></div></section>
+  </div>
+
+  <div class="oc-linha oc-linha--2">
+    <section class="oc-card"><h2>Cadência: leads parados sem resposta</h2><div class="oc-nota">Outbound (D1 a D5/6) e Inbound (D+1, D+3, D+7) ainda sem resposta. O lead sai da cadência quando responde.</div><div class="oc-corpo"><div class="oc-barras" id="oc-cadencia"></div></div></section>
+    <section class="oc-card"><h2>Motivos de perda</h2><div class="oc-nota">Status de perda (funis 22 e 23 e etapas perdidas), os 10 maiores.</div><div class="oc-corpo"><div class="oc-barras" id="oc-perda"></div></div></section>
+  </div>
+
+  <section class="oc-card"><h2>Funil por canal de origem</h2><div class="oc-nota">Todos os canais, com os demais filtros. Clique num canal para filtrar.</div><div class="oc-corpo oc-tab-wrap"><table class="oc-tab" id="oc-t-canal"></table></div></section>
+  <section class="oc-card"><h2>Funil por vendedor</h2><div class="oc-nota">Vendedores com 3 ou mais propostas (ou alguma venda) no período, ordenados por vendas. Clique para filtrar.</div><div class="oc-corpo oc-tab-wrap"><table class="oc-tab" id="oc-t-vend"></table></div></section>
+  <section class="oc-card"><h2>O que o Groner responde hoje — e o que falta registrar</h2><div class="oc-corpo oc-tab-wrap"><table class="oc-tab" id="oc-t-cob"></table></div></section>
+
+  <details class="oc-regras"><summary>Regras da base e o que ficou de fora</summary><ul id="oc-regras"></ul></details>
+</div>
+
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  if (q.get('embed') !== '1') return;
+  var html = document.documentElement;
+  html.classList.add('embed');
+  function tema(t) { if (t === 'dark' || t === 'light') html.setAttribute('data-theme', t); }
+  tema(q.get('tema'));
+  window.addEventListener('message', function (e) { if (e.origin === window.location.origin && e.data && e.data.tipo === 'tema') tema(e.data.tema); });
+  var ultima = 0;
+  function medir() {
+    var raiz = document.getElementById('oc-root'); if (!raiz) return;
+    var h = Math.ceil(raiz.getBoundingClientRect().height) + 24;
+    if (Math.abs(h - ultima) < 2) return;
+    ultima = h;
+    window.parent.postMessage({ tipo: 'indicadores-altura', altura: h }, window.location.origin);
+  }
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(document.getElementById('oc-root'));
+  window.addEventListener('load', medir);
+  setInterval(medir, 700);
+})();
+</script>
+<script src="/ui/expandir.js"></script>
+<script>
+/* Aba Operação Comercial. Cada linha da base é um card (lead) com as marcas do funil:
+   ct contatado, r respondeu, ag reunião agendada, q qualificado, p proposta, vd venda, pd perdido,
+   vp valor da proposta, neg em negociação, vv valor da venda, dp dias até a 1ª proposta, dv dias até a venda,
+   mp/mv mês da 1ª proposta/da venda, rec cliente com recompra, ade adesão a manutenção/seguro, cad etapa de cadência, mo motivo de perda.
+   Campo ausente = 0 ou vazio. */
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  var NUM = new Intl.NumberFormat('pt-BR');
+  var PCT = new Intl.NumberFormat('pt-BR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  var MESES_LONGOS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function curto(v) { return v >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : v >= 1e3 ? 'R$ ' + Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil' : BRL.format(v); }
+  function pct(a, b) { return b ? PCT.format(a / b) : '—'; }
+  function mediana(l) { var v = l.filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; }); if (!v.length) return null; var m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2); }
+  var conta = function (l, k) { return l.reduce(function (s, r) { return s + (r[k] ? 1 : 0); }, 0); };
+  var soma = function (l, k) { return l.reduce(function (s, r) { return s + (Number(r[k]) || 0); }, 0); };
+
+  var dados = { linhas: [], cobertura: [], cadencia: [] };
+  var FILTROS = {
+    'oc-ano': { ler: function (r) { return String(r.a); }, rot: function (v) { return v; }, ordem: function (a, b) { return b - a; } },
+    'oc-mes': { ler: function (r) { return String(r.m); }, rot: function (v) { return MESES_LONGOS[+v - 1]; }, ordem: function (a, b) { return a - b; } },
+    'oc-canal': { ler: function (r) { return r.c; }, rot: function (v) { return v; } },
+    'oc-seg': { ler: function (r) { return r.s; }, rot: function (v) { return v; } },
+    'oc-vend': { ler: function (r) { return r.v; }, rot: function (v) { return v; } },
+  };
+  var IDS = Object.keys(FILTROS);
+  function filtrados(exceto) {
+    var sel = {}; IDS.forEach(function (id) { if (id !== exceto) sel[id] = CaixaFiltro.valores(el(id)); });
+    return dados.linhas.filter(function (r) { return IDS.every(function (id) { var v = sel[id]; return !v || !v.length || v.indexOf(FILTROS[id].ler(r)) >= 0; }); });
+  }
+  function preencherFiltros() {
+    IDS.forEach(function (id) {
+      var f = FILTROS[id], m = {};
+      filtrados(id).forEach(function (r) { var k = f.ler(r); m[k] = (m[k] || 0) + 1; });
+      var marcados = CaixaFiltro.valores(el(id));
+      marcados.forEach(function (v) { if (!(v in m)) m[v] = 0; });
+      var chaves = Object.keys(m).sort(f.ordem || function (a, b) { return m[b] - m[a]; });
+      el(id).innerHTML = '<option value="">Todos</option>' + chaves.map(function (k) { return '<option value="' + esc(k) + '">' + esc(f.rot(k)) + ' (' + NUM.format(m[k]) + ')</option>'; }).join('');
+      CaixaFiltro.manter(el(id), marcados);
+    });
+  }
+
+  // ---- Arquitetura: os 15 indicadores, com a cobertura de cada um ----
+  function arquitetura(l) {
+    var n = l.length, ct = conta(l, 'ct'), r = conta(l, 'r'), ag = conta(l, 'ag'), qu = conta(l, 'q'), p = conta(l, 'p'), vd = conta(l, 'vd');
+    var vendidos = l.filter(function (x) { return x.vd; });
+    var neg = soma(l.filter(function (x) { return x.neg; }), 'vp');
+    var cob = {}; dados.cobertura.forEach(function (c) { cob[c[1]] = c; });
+    var ind = function (nome, valor, sub) {
+      var c = cob[nome] || [], t = c[2] || 'direto';
+      return '<div class="oc-ind" title="' + esc(c[3] || '') + '"><span class="n">' + esc(nome) + '</span><b>' + valor + '</b><small>' + esc(sub) + '</small><span><span class="tag ' + t + '">' + (t === 'direto' ? 'dado direto' : t === 'sem' ? 'sem dado' : 'aproximação') + '</span></span></div>';
+    };
+    var dp = mediana(l.map(function (x) { return x.dp; })), dv = mediana(vendidos.map(function (x) { return x.dv; }));
+    var etapas = [
+      ['Prospecção', [ind('Contatos realizados', NUM.format(ct), 'leads que saíram da fila de entrada'), ind('Taxa de resposta', pct(r, ct), 'responderam ÷ contatados'), ind('Reuniões agendadas', NUM.format(ag), 'agendar/apresentação no status')]],
+      ['Qualificação', [ind('Reuniões realizadas', 'N/D', 'não há campo de reunião realizada'), ind('Oportunidades qualificadas', NUM.format(qu), 'chegaram ao funil de vendas, proposta ou QUALIFICADO'), ind('Taxa de qualificação', pct(qu, n), 'qualificadas ÷ leads')]],
+      ['Proposta', [ind('Propostas enviadas', NUM.format(p), 'leads com ao menos 1 proposta'), ind('Valor em negociação', curto(neg), 'propostas abertas nos funis 04, 05, 06 e 08'), ind('Tempo até o envio', dp == null ? '—' : dp + ' dias', 'mediana: cadastro → 1ª proposta')]],
+      ['Fechamento', [ind('Taxa de fechamento', pct(vd, p), 'vendas ÷ propostas'), ind('Ticket médio', vd ? BRL.format(soma(vendidos, 'vv') / vd) : '—', NUM.format(vd) + ' venda(s) no período'), ind('Ciclo de venda', dv == null ? '—' : dv + ' dias', 'mediana: cadastro → data da venda')]],
+      ['Expansão', [ind('Taxa de recompra', pct(conta(vendidos, 'rec'), vd), 'clientes com 2+ vendas ÷ clientes'), ind('Upsell médio', 'N/D', 'venda adicional não é registrada à parte'), ind('Adesão a novas ofertas', pct(conta(vendidos, 'ade'), vd), 'clientes com manutenção ou seguro ÷ clientes')]],
+    ];
+    el('oc-etapas').innerHTML = etapas.map(function (e) { return '<div class="oc-etapa"><h3>' + e[0] + '</h3>' + e[1].join('') + '</div>'; }).join('');
+    el('oc-frase').innerHTML = n ? 'De <b>' + NUM.format(n) + ' leads</b> no período, <b>' + NUM.format(p) + '</b> receberam proposta e <b>' + NUM.format(vd) + '</b> ' + (vd === 1 ? 'virou venda' : 'viraram venda') + ' — taxa de fechamento de <b>' + pct(vd, p) + '</b> sobre propostas.' : 'Nenhum lead com os filtros escolhidos.';
+  }
+
+  function barras(alvo, itens, opts) {
+    opts = opts || {};
+    var max = Math.max.apply(null, itens.map(function (x) { return x[1]; }).concat([1]));
+    el(alvo).innerHTML = itens.length ? itens.map(function (x) {
+      return '<div class="oc-barra' + (opts.cinza ? ' cinza' : '') + '" title="' + esc(x[0]) + ': ' + NUM.format(x[1]) + '"><span>' + esc(x[0]) + '</span><i style="width:' + (100 * x[1] / max).toFixed(1) + '%"></i><em>' + NUM.format(x[1]) + (x[2] ? ' <small>· ' + x[2] + '</small>' : '') + '</em></div>';
+    }).join('') : '<p class="oc-vazio">Sem dados no filtro.</p>';
+  }
+  function funil(l) {
+    var passos = [['Leads', l.length], ['Contatados', conta(l, 'ct')], ['Responderam', conta(l, 'r')], ['Qualificados', conta(l, 'q')], ['Com proposta', conta(l, 'p')], ['Vendas', conta(l, 'vd')]];
+    barras('oc-funil', passos.map(function (x, i) { return [x[0], x[1], i ? pct(x[1], passos[i - 1][1]) : '']; }));
+  }
+
+  // ---- Gráficos por mês (SVG) ----
+  function meses(l) {
+    var m = {};
+    l.forEach(function (r) { var k = r.a + '-' + String(r.m).padStart(2, '0'); m[k] = m[k] || { leads: 0, prop: 0, vend: 0 }; m[k].leads++; });
+    l.forEach(function (r) { if (r.mp) { m[r.mp] = m[r.mp] || { leads: 0, prop: 0, vend: 0 }; m[r.mp].prop++; } if (r.mv) { m[r.mv] = m[r.mv] || { leads: 0, prop: 0, vend: 0 }; m[r.mv].vend++; } });
+    return m;
+  }
+  function rotMes(k) { return MESES[+k.slice(5, 7) - 1] + '/' + k.slice(2, 4); }
+  function graficoEntrada(m) {
+    var ch = Object.keys(m).sort(); if (ch.length > 24) ch = ch.slice(-24);
+    if (!ch.length) { el('oc-g-entrada').innerHTML = '<p class="oc-vazio">Sem dados no filtro.</p>'; return; }
+    var W = 620, H = 240, x0 = 40, x1 = W - 10, y0 = 16, base = H - 36;
+    var max = Math.max.apply(null, ch.map(function (k) { return Math.max(m[k].leads, m[k].prop); }).concat([1]));
+    var passo = (x1 - x0) / Math.max(1, ch.length - 1), X = function (i) { return ch.length === 1 ? (x0 + x1) / 2 : x0 + i * passo; }, Y = function (v) { return base - (base - y0) * v / max; };
+    var linha = function (k, cor) { return '<polyline fill="none" stroke="' + cor + '" stroke-width="2.2" points="' + ch.map(function (c, i) { return X(i).toFixed(1) + ',' + Y(m[c][k]).toFixed(1); }).join(' ') + '"></polyline>' + ch.map(function (c, i) { return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(m[c][k]).toFixed(1) + '" r="3" fill="' + cor + '"><title>' + rotMes(c) + ': ' + m[c][k] + '</title></circle>'; }).join(''); };
+    var marcas = [0, 0.5, 1].map(function (f) { var v = Math.round(max * f); return '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--icf-line)"></line><text x="' + (x0 - 6) + '" y="' + (Y(v) + 3) + '" text-anchor="end">' + NUM.format(v) + '</text>'; }).join('');
+    var cada = Math.ceil(ch.length / 12);
+    var rotulos = ch.map(function (c, i) { return i % cada ? '' : '<text x="' + X(i).toFixed(1) + '" y="' + (base + 16) + '" text-anchor="middle">' + rotMes(c) + '</text>'; }).join('');
+    el('oc-g-entrada').innerHTML = '<div class="oc-chave"><span><i style="background:#8a97a5"></i>Leads</span><span><i style="background:#2a78d6"></i>Com proposta (mês da 1ª proposta)</span></div><svg class="oc-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Entrada de leads e propostas por mês">' + marcas + linha('leads', '#8a97a5') + linha('prop', '#2a78d6') + rotulos + '</svg>';
+  }
+  function graficoVendas(m) {
+    var ch = Object.keys(m).filter(function (k) { return m[k].vend; }).sort();
+    if (!ch.length) { el('oc-g-vendas').innerHTML = '<p class="oc-vazio">Nenhuma venda dos leads filtrados.</p>'; return; }
+    var W = 620, H = 240, x0 = 30, base = H - 36, topo = 18, larg = (W - x0 - 10) / ch.length;
+    var max = Math.max.apply(null, ch.map(function (k) { return m[k].vend; }));
+    el('oc-g-vendas').innerHTML = '<svg class="oc-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Vendas por mês">' + '<line x1="' + x0 + '" x2="' + (W - 10) + '" y1="' + base + '" y2="' + base + '" stroke="var(--icf-line-strong)"></line>' +
+      ch.map(function (k, i) { var h = (base - topo) * m[k].vend / max, w = Math.min(60, larg * 0.6), cx = x0 + larg * (i + 0.5); return '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="#1b3550"><title>' + rotMes(k) + ': ' + m[k].vend + '</title></rect><text class="v" x="' + cx.toFixed(1) + '" y="' + (base - h - 4).toFixed(1) + '" text-anchor="middle">' + m[k].vend + '</text><text x="' + cx.toFixed(1) + '" y="' + (base + 16) + '" text-anchor="middle">' + rotMes(k) + '</text>'; }).join('') + '</svg>';
+  }
+
+  // ---- Tabelas ----
+  function linhaFunil(nome, l, filtro, valor) {
+    var n = l.length, q = conta(l, 'q'), p = conta(l, 'p'), vd = conta(l, 'vd'), vend = l.filter(function (x) { return x.vd; });
+    var cel = function (v) { return '<td class="num' + (v ? '' : ' zero') + '">' + NUM.format(v) + '</td>'; };
+    return '<tr data-filtro="' + filtro + '" data-valor="' + esc(valor) + '" title="Clique para filtrar"><td>' + esc(nome) + '</td>' + cel(n) + cel(q) + cel(p) + cel(vd) +
+      '<td class="num">' + pct(vd, n) + '</td><td class="num">' + pct(vd, p) + '</td><td class="num">' + (vd ? BRL.format(soma(vend, 'vv') / vd) : '—') + '</td></tr>';
+  }
+  function tabelaCanal() {
+    var l = filtrados('oc-canal'), g = {};
+    l.forEach(function (r) { (g[r.c] = g[r.c] || []).push(r); });
+    var ch = Object.keys(g).sort(function (a, b) { return g[b].length - g[a].length; });
+    el('oc-t-canal').innerHTML = '<thead><tr><th>Canal</th><th class="num">Leads</th><th class="num">Qualificados</th><th class="num">Propostas</th><th class="num">Vendas</th><th class="num">Lead → venda</th><th class="num">Fechamento</th><th class="num">Ticket médio</th></tr></thead><tbody>' +
+      (ch.length ? ch.map(function (c) { return linhaFunil(c, g[c], 'oc-canal', c); }).join('') : '<tr><td colspan="8" class="oc-vazio">Sem dados no filtro.</td></tr>') + '</tbody>';
+  }
+  function tabelaVendedor(l) {
+    var g = {};
+    l.forEach(function (r) { (g[r.v] = g[r.v] || []).push(r); });
+    var ch = Object.keys(g).filter(function (v) { return conta(g[v], 'p') >= 3 || conta(g[v], 'vd') > 0; })
+      .sort(function (a, b) { return conta(g[b], 'vd') - conta(g[a], 'vd') || conta(g[b], 'p') - conta(g[a], 'p'); });
+    el('oc-t-vend').innerHTML = '<thead><tr><th>Vendedor</th><th class="num">Leads</th><th class="num">Propostas</th><th class="num">Vendas</th><th class="num">Fechamento</th><th class="num">Ticket médio</th><th class="num">Ciclo (dias)</th><th class="num">Em negociação</th></tr></thead><tbody>' +
+      (ch.length ? ch.map(function (v) {
+        var x = g[v], p = conta(x, 'p'), vd = conta(x, 'vd'), vend = x.filter(function (r) { return r.vd; }), ciclo = mediana(vend.map(function (r) { return r.dv; })), neg = soma(x.filter(function (r) { return r.neg; }), 'vp');
+        return '<tr data-filtro="oc-vend" data-valor="' + esc(v) + '" title="Clique para filtrar"><td>' + esc(v) + '</td><td class="num">' + NUM.format(x.length) + '</td><td class="num">' + NUM.format(p) + '</td><td class="num">' + NUM.format(vd) + '</td><td class="num">' + pct(vd, p) + '</td>' +
+          '<td class="num">' + (vd ? BRL.format(soma(vend, 'vv') / vd) : '—') + '</td><td class="num">' + (ciclo == null ? '—' : ciclo) + '</td><td class="num">' + (neg ? curto(neg) : '—') + '</td></tr>';
+      }).join('') : '<tr><td colspan="8" class="oc-vazio">Nenhum vendedor com 3+ propostas no filtro.</td></tr>') + '</tbody>';
+  }
+  function tabelaCobertura() {
+    el('oc-t-cob').innerHTML = '<thead><tr><th>Etapa</th><th>Indicador</th><th>Cobertura</th><th>Como é calculado / o que falta</th></tr></thead><tbody>' +
+      dados.cobertura.map(function (c) { return '<tr><td>' + esc(c[0]) + '</td><td>' + esc(c[1]) + '</td><td><span class="tag ' + c[2] + '">' + (c[2] === 'direto' ? 'dado direto' : c[2] === 'sem' ? 'sem dado' : 'aproximação') + '</span></td><td>' + esc(c[3]) + '</td></tr>'; }).join('') + '</tbody>';
+  }
+
+  function desenhar() {
+    var l = filtrados();
+    preencherFiltros();
+    arquitetura(l);
+    funil(l);
+    var m = meses(l);
+    graficoEntrada(m);
+    graficoVendas(m);
+    var cad = {}; l.forEach(function (r) { if (r.cad) cad[r.cad] = (cad[r.cad] || 0) + 1; });
+    barras('oc-cadencia', dados.cadencia.map(function (c) { return [c, cad[c] || 0]; }));
+    var mo = {}; l.forEach(function (r) { if (r.mo) { var k = r.mo.replace(/\s+/g, ' ').trim().toUpperCase(); mo[k] = (mo[k] || 0) + 1; } });
+    barras('oc-perda', Object.keys(mo).sort(function (a, b) { return mo[b] - mo[a]; }).slice(0, 10).map(function (k) { return [k.charAt(0) + k.slice(1).toLowerCase(), mo[k]]; }), { cinza: true });
+    tabelaCanal();
+    tabelaVendedor(l);
+  }
+
+  function alternar(filtro, valor) {
+    var s = el(filtro), atuais = CaixaFiltro.valores(s);
+    CaixaFiltro.definir(s, atuais.indexOf(valor) >= 0 ? atuais.filter(function (x) { return x !== valor; }) : atuais.concat(valor));
+  }
+  document.addEventListener('click', function (e) { var t = e.target.closest('tr[data-filtro]'); if (t) alternar(t.dataset.filtro, t.dataset.valor); });
+  IDS.forEach(function (id) { CaixaFiltro.aplicar(el(id)); el(id).addEventListener('change', desenhar); });
+  el('oc-limpar').addEventListener('click', function () { IDS.forEach(function (id) { el(id).value = ''; }); desenhar(); });
+  Expandir.aplicar('.oc-card');
+
+  fetch('/api/indicadores/operacao-comercial', { headers: { accept: 'application/json' } }).then(function (r) {
+    if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ('Erro ' + r.status)); });
+    return r.json();
+  }).then(function (d) {
+    dados = d;
+    var anos = {}; d.linhas.forEach(function (r) { anos[r.a] = 1; });
+    var maior = Object.keys(anos).sort().pop();
+    el('oc-fonte').textContent = 'Funil, cadência e indicadores: Prospecção → Qualificação → Proposta → Fechamento → Expansão. Base: Groner (projetos, propostas e vendas sincronizados' + (d.atualizadoEm ? ', atualizado em ' + new Date(d.atualizadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '') + ').';
+    el('oc-regras').innerHTML = [
+      'Cada lead é um card do Groner; o período (ano e mês) é a data de cadastro do card.',
+      'Canal de origem vem da "origem do lead": Prospecção de Campo = Outbound (campo); Expert, Parceiro e Parceria = Experts/Parceiros; Meta Ads, GronerZap e redes sociais = Inbound digital; Agente Indicador = Indicação; feiras = Eventos.',
+      'Segmento vem do tipo do negócio (B2C/Residencial = B2C; os demais tipos = B2B; sem tipo, PF = B2C e PJ = B2B).',
+      'Ficaram de fora ' + NUM.format((d.excluidos && d.excluidos.rh) || 0) + ' card(s) de RH (funil 20, tipo RH Contratação ou origem Contratação) e os cards sem data de cadastro.',
+      'Proposta, valor, primeira proposta e vendas vêm das propostas e vendas sincronizadas com o Groner (venda = card ligado a uma venda ou com data de venda).',
+      'Nomes e contatos dos clientes não entram nesta aba.',
+    ].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    tabelaCobertura();
+    // Começa no ano mais recente (como o painel de Gestão Comercial).
+    if (maior) { preencherFiltros(); CaixaFiltro.manter(el('oc-ano'), [maior]); }
+    desenhar();
+  }).catch(function (e) {
+    el('oc-aviso').hidden = false; el('oc-aviso').textContent = 'Não foi possível carregar a operação comercial: ' + e.message;
+  });
+})();
+</script>
+</body>
+</html>
