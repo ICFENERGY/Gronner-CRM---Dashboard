@@ -1,0 +1,45 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { canalDaOrigem, montarOperacaoComercial, segmentoDe } from '../server/operacaoComercial.js'
+
+test('operação comercial: canal e segmento', () => {
+  assert.equal(canalDaOrigem('Prospecção de Campo'), 'Outbound (campo)')
+  assert.equal(canalDaOrigem('ICF_Expert'), 'Experts/Parceiros')
+  assert.equal(canalDaOrigem('Parceiro Comercial '), 'Experts/Parceiros')
+  assert.equal(canalDaOrigem('Meta Ads GronerZAP'), 'Inbound digital')
+  assert.equal(canalDaOrigem('Agente Indicador'), 'Indicação')
+  assert.equal(canalDaOrigem('Feira ReefDay'), 'Eventos')
+  assert.equal(canalDaOrigem(null), 'Outros')
+  assert.equal(segmentoDe('**B2C_Residencial', 'PF'), 'B2C')
+  assert.equal(segmentoDe('**B2B - Projetos Usina Até 75 kwp', 'PF'), 'B2B')
+  assert.equal(segmentoDe(null, 'PJ'), 'B2B')
+})
+
+test('operação comercial: marcas do funil por card, sem nome do cliente', () => {
+  // Cards fictícios.
+  const projetos = [
+    { id: 1, nome: 'Cliente A', dataInclusao: '2026-03-10T10:00:00', origemLead: 'Prospecção de Campo', tipo: 'Industrial', funil: '01. FUNIL OUTBOUND', etapa: 'PROSPECÇÃO', vendedorResponsavel: 'V1' },
+    { id: 2, nome: 'Cliente B', dataInclusao: '2026-03-12T10:00:00', origemLead: 'Prospecção de Campo', tipo: 'Industrial', funil: '01. FUNIL OUTBOUND', etapa: 'Dia 1 - QUEBRANDO INÉCIA', vendedorResponsavel: 'V1' },
+    { id: 3, nome: 'Cliente C', dataInclusao: '2026-04-01T10:00:00', origemLead: 'ICF_Expert', tipo: '**B2C_Residencial', funil: '04. FUNIL DE VENDAS SOLAR', etapa: '** NEGOCIAÇÃO', vendedorResponsavel: 'V2',
+      historicoStatus: [{ statusNovo: 'AGENDAR APRESENTAÇÃO', statusAnterior: 'NOVA OPORTUNIDADE' }] },
+    { id: 4, nome: 'Cliente D - 12', dataInclusao: '2026-04-05T10:00:00', origemLead: 'Agente Indicador', tipo: '**B2C_Residencial', funil: '06. CONTRATO', etapa: 'VENDA REALIZADA', vendedorResponsavel: 'V2',
+      fluxos: [{ funil: '14. MANUTENÇÃO - Pós Venda' }] },
+    { id: 5, nome: 'Cliente E', dataInclusao: '2026-05-01T10:00:00', origemLead: 'Meta Ads GronerZAP', tipo: '**B2C_Residencial', funil: '22. PERDAS', etapa: 'FECHOU COM CONCORRENTE', vendedorResponsavel: 'V2' },
+    { id: 6, nome: 'RH', dataInclusao: '2026-05-01T10:00:00', origemLead: 'Contratação', tipo: '*RH Contratação', funil: '20. RH-CONTRATAÇÃO', etapa: 'X' },
+  ]
+  const propostas = [
+    { projetoId: 3, dataInclusao: '2026-04-11T09:00:00', preco: 30000, aceita: false },
+    { projetoId: 4, dataInclusao: '2026-04-15T09:00:00', preco: 20000, aceita: true },
+  ]
+  const vendas = [{ idNegocio: 4, dataVenda: '2026-05-05T12:00:00', valorTotal: 21000 }]
+  const { linhas, excluidos } = montarOperacaoComercial(projetos, propostas, vendas)
+  assert.equal(excluidos.rh, 1)
+  assert.equal(linhas.length, 5)
+  const [a, b, c, d, e] = linhas
+  assert.equal(a.ct, undefined) // na fila de entrada: não contatado
+  assert.equal(b.ct, 1); assert.equal(b.r, undefined); assert.equal(b.cad, 'OUT D1 · Quebrando a inércia')
+  assert.equal(c.q, 1); assert.equal(c.p, 1); assert.equal(c.ag, 1); assert.equal(c.neg, 1); assert.equal(c.vp, 30000); assert.equal(c.dp, 10); assert.equal(c.mp, '2026-04')
+  assert.equal(d.vd, 1); assert.equal(d.vv, 21000); assert.equal(d.dv, 30); assert.equal(d.mv, '2026-05'); assert.equal(d.ade, 1); assert.equal(d.neg, undefined)
+  assert.equal(e.pd, 1); assert.equal(e.mo, 'FECHOU COM CONCORRENTE'); assert.equal(e.c, 'Inbound digital')
+  assert.ok(!JSON.stringify(linhas).includes('Cliente'))
+})
