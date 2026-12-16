@@ -43,3 +43,28 @@ test('operação comercial: marcas do funil por card, sem nome do cliente', () =
   assert.equal(e.pd, 1); assert.equal(e.mo, 'FECHOU COM CONCORRENTE'); assert.equal(e.c, 'Inbound digital')
   assert.ok(!JSON.stringify(linhas).includes('Cliente'))
 })
+
+test('operação comercial: data de cada acontecimento (dia de Brasília) para a visão por semana e por dia', () => {
+  // Card fictício: entrou, foi contatado, agendou, recebeu proposta e virou venda.
+  const projetos = [
+    { id: 10, nome: 'X', dataInclusao: '2026-12-01T22:30:00-03:00', origemLead: 'Prospecção de Campo', tipo: 'Industrial', funil: '06. CONTRATO', etapa: 'VENDA REALIZADA', vendedorResponsavel: 'V1',
+      historicoStatus: [
+        { statusAnterior: 'PROSPECÇÃO', statusNovo: 'Dia 1 - QUEBRANDO INÉCIA', em: '2026-12-02T02:00:00.000Z' }, // 01/12 23h em Brasília
+        { statusAnterior: 'Dia 1 - QUEBRANDO INÉCIA', statusNovo: 'AGENDAR APRESENTAÇÃO', em: '2026-12-03T15:00:00.000Z' },
+      ] },
+    { id: 11, nome: 'Y', dataInclusao: '2026-12-05T08:00:00-03:00', origemLead: 'Meta Ads', funil: '22. PERDAS', etapa: 'SEM INTERESSE - PERDIDO', dataEntradaStatus: '2026-12-09T10:00:00-03:00' },
+  ]
+  const propostas = [{ projetoId: 10, dataInclusao: '2026-12-04T09:00:00-03:00', preco: 50000 }]
+  const vendas = [{ idNegocio: 10, dataVenda: '2026-12-10T12:00:00-03:00', valorTotal: 52000 }]
+  const { linhas, historicoDesde } = montarOperacaoComercial(projetos, propostas, vendas)
+  const [a, b] = linhas
+  assert.equal(a.d, '2026-12-01')
+  assert.equal(a.dc, '2026-12-01')
+  assert.equal(a.dg, '2026-12-03')
+  assert.equal(a.dpp, '2026-12-04')
+  assert.equal(a.dq, '2026-12-04')
+  assert.equal(a.dvv, '2026-12-10')
+  assert.equal(b.dl, '2026-12-09')
+  assert.equal(b.dc, undefined)
+  assert.equal(historicoDesde, '2026-12-01')
+})
