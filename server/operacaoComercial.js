@@ -11,6 +11,14 @@ const sem = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUp
 const prefixo = (funil) => (/^\s*(\d{2})\./.exec(String(funil ?? '')) || [])[1] ?? null
 const dia = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v ?? '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null }
 const mesDe = (v) => { const m = /^(\d{4})-(\d{2})/.exec(String(v ?? '')); return m ? `${m[1]}-${m[2]}` : null }
+/** Dia (AAAA-MM-DD) em Brasília: data com fuso -03:00 ou sem fuso vale como está; em UTC (Z) recua 3 h. */
+export const diaBR = (v) => {
+  const t = String(v ?? '')
+  if (!/^\d{4}-\d{2}-\d{2}/.test(t)) return null
+  if (!/(Z|[+-]00:?00)$/i.test(t)) return t.slice(0, 10)
+  const ms = Date.parse(t)
+  return Number.isFinite(ms) ? new Date(ms - 3 * 3600000).toISOString().slice(0, 10) : t.slice(0, 10)
+}
 const dias = (de, ate) => (de != null && ate != null && ate >= de ? Math.round((ate - de) / 86400000) : null)
 
 /** Origem do lead no Groner -> canal de origem (como no painel de Gestão Comercial). */
@@ -95,6 +103,7 @@ export function montarOperacaoComercial(projetos = [], propostas = [], vendas = 
   const vendasPorCliente = new Map()
   const linhas = []
   const foraRh = []
+  let historicoDesde = null
   for (const c of projetos) {
     if (!c || c.id == null) continue
     const f = prefixo(c.funil)
@@ -120,12 +129,23 @@ export function montarOperacaoComercial(projetos = [], propostas = [], vendas = 
     const valorProposta = Number(c.valorPrePropostaAceita) || Number(aceita?.preco) || Number(props[props.length - 1]?.preco) || 0
     const valorVenda = vds.reduce((s, v) => s + (Number(v.valorTotal) || 0), 0) || Number(c.valorVenda) || 0
     const ano = new Date(cad).getUTCFullYear()
+    // Data de cada acontecimento (para a visão por semana e por dia). As mudanças de status têm data a partir do
+    // início do histórico da sincronização; propostas e vendas têm data própria.
+    const hl = (Array.isArray(c.historicoStatus) ? c.historicoStatus : []).slice().sort((x, y) => String(x.em ?? '').localeCompare(String(y.em ?? '')))
+    for (const h of hl) { const d = diaBR(h.em); if (d && (!historicoDesde || d < historicoDesde)) historicoDesde = d }
+    const primeira = (cond) => { const h = hl.find(cond); return h ? diaBR(h.em) : null }
+    const entrouEm = (conjunto) => primeira((h) => conjunto.has(sem(h.statusNovo)))
+    const diaContato = contatado ? primeira((h) => ENTRADA.has(sem(h.statusAnterior)) && !ENTRADA.has(sem(h.statusNovo))) : null
+    const diaAgenda = agendou ? (entrouEm(AGENDA) ?? (AGENDA.has(etapa) ? diaBR(c.dataEntradaStatus) : null)) : null
+    const diaProposta = props.length ? diaBR(props[0].dataInclusao) : null
+    const diaQualif = qualificado ? [entrouEm(new Set(['QUALIFICADO'])), diaProposta].filter(Boolean).sort()[0] ?? null : null
+    const diaPerda = perdido ? (diaBR(c.dataEntradaStatus) ?? diaBR(hl[hl.length - 1]?.em)) : null
     if (vendido) {
       const k = nomeCliente(c.nome)
       if (k) vendasPorCliente.set(k, (vendasPorCliente.get(k) ?? 0) + Math.max(1, vds.length))
     }
     linhas.push({
-      id, a: ano, m: new Date(cad).getUTCMonth() + 1,
+      id, a: ano, m: new Date(cad).getUTCMonth() + 1, d: diaBR(c.dataInclusao),
       c: canalDaOrigem(c.origemLead), s: segmentoDe(c.tipo, c.tipoLead), v: String(c.vendedorResponsavel ?? '').trim() || 'Sem vendedor',
       ct: contatado ? 1 : 0, r: respondeu ? 1 : 0, ag: agendou ? 1 : 0, q: qualificado ? 1 : 0, p: temProposta ? 1 : 0,
       vd: vendido ? 1 : 0, pd: perdido ? 1 : 0,
@@ -139,6 +159,8 @@ export function montarOperacaoComercial(projetos = [], propostas = [], vendas = 
       mp: props.length ? mesDe(props[0].dataInclusao) : null,
       mv: vendido ? mesDe(dataVenda) : null,
       ade: vendido && (funis.has('14') || funis.has('17')) ? 1 : 0,
+      // Dia do contato, do agendamento, da qualificação, da 1ª proposta, da venda e da perda.
+      dc: diaContato, dg: diaAgenda, dq: diaQualif, dpp: diaProposta, dvv: vendido ? diaBR(dataVenda) : null, dl: diaPerda,
       _cli: vendido ? nomeCliente(c.nome) : null,
     })
   }
@@ -149,5 +171,5 @@ export function montarOperacaoComercial(projetos = [], propostas = [], vendas = 
     // Leve: campos zerados ou vazios saem (a tela lê ausente como 0/vazio).
     for (const k of Object.keys(l)) if (l[k] === 0 || l[k] === null) delete l[k]
   }
-  return { linhas, cobertura: COBERTURA, cadencia: CADENCIA.map(([, r]) => r), excluidos: { rh: foraRh.length } }
+  return { linhas, cobertura: COBERTURA, cadencia: CADENCIA.map(([, r]) => r), excluidos: { rh: foraRh.length }, historicoDesde }
 }
