@@ -8,6 +8,7 @@
  *   GET /api/indicadores/propostas-engenharia  propostas criadas (por engenheiro e dia) — aba Engenharia · Propostas
  *   POST /api/indicadores/propostas-engenharia/excel  Excel da Visão detalhada (aba Engenharia · Propostas); corpo { codigos: [...] }
  *   GET /api/indicadores/operacao-comercial  cadência comercial (prospecção → expansão) — server/operacaoComercial.js
+ *   GET /api/indicadores/operacao-comercial/cards  nome, etapa, funil e previsão de cada card (lista "Cards do filtro")
  *   GET /api/indicadores/mapa-regional  base do Mapa Regional (planilha importada, sem dados pessoais) — server/mapaRegional.js
  *   POST /api/indicadores/planilha  Excel da tabela que a tela manda (Pieta: SLA por mês; Vendas: Extrato geral) — server/planilha.js
  *   GET /api/indicadores/pieta       chamados da Pieta no formato de ROWS do modelo "SLA de Atendimento" (public/pieta)
@@ -212,13 +213,17 @@ export function createIndicadoresRouter({
     if (!base) throw Object.assign(new Error('Planilha do mapa regional ainda não importada'), { status: 404 })
     return base
   })
-  // Operação Comercial: uma linha por card (sem nome/contato), com as marcas do funil comercial.
+  // Operação Comercial: uma linha por card (sem nome/contato), com as marcas do funil comercial. O nome, a etapa e o funil
+  // de cada card (lista "Cards do filtro") vêm em /operacao-comercial/cards, carregada só quando a lista é aberta.
   const operacaoComercial = () => cached(`${prefixo}-operacao-comercial`, ttlMs, async () => {
     const [projetosLidos, propostas, vendas] = await Promise.all([ler('projetos'), ler('propostas'), ler('vendas')])
     return { atualizadoEm: await atualizadoEm('projetos', projetosLidos), ...montarOperacaoComercial(projetosLidos?.items ?? [], propostas?.items ?? [], vendas?.items ?? []) }
   })
   router.get('/operacao-comercial', async (_req, res) => {
-    try { enviar(res, await operacaoComercial()) } catch (err) { responderErro(res, err) }
+    try { const { cards, ...resto } = await operacaoComercial(); enviar(res, resto) } catch (err) { responderErro(res, err) }
+  })
+  router.get('/operacao-comercial/cards', async (_req, res) => {
+    try { const d = await operacaoComercial(); enviar(res, { atualizadoEm: d.atualizadoEm, campos: ['id', 'nome', 'etapa', 'funil', 'previsao'], linhas: d.cards }) } catch (err) { responderErro(res, err) }
   })
 
   router.get('/mapa-regional', async (_req, res) => {

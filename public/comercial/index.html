@@ -21,8 +21,8 @@
   .oc-topo .sub { margin: 0; font-size: 12px; color: #c9d6e2; }
   .oc-frase { margin: 0; font-size: 16px; line-height: 1.45; max-width: 90ch; }
   .oc-frase b { color: #7fe0c0; }
-  .oc-filtros { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
-  @media (max-width: 1300px) { .oc-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .oc-filtros { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+  @media (max-width: 1400px) { .oc-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 700px) { .oc-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .oc-rapido { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: #c9d6e2; }
   .oc-rapido button { height: 28px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 999px; border: 1px solid #7f98b0; background: transparent; color: #fff; }
@@ -107,6 +107,23 @@
   .oc-mat tr.etapa td.ind { padding-left: 8px; }
   .oc-mat td.ind .e { display: inline-block; min-width: 86px; font-size: 10.5px; font-weight: 700; color: var(--icf-ink-3); text-transform: uppercase; letter-spacing: .05em; }
   .oc-mat td.zero { color: var(--icf-ink-3); }
+  /* Cards do filtro por vendedor */
+  .oc-cards-ferr { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .oc-cards-ferr input[type=search] { height: 30px; width: 230px; max-width: 100%; padding: 0 10px; font: inherit; font-size: 12.5px; border-radius: 6px; border: 1px solid var(--icf-line-strong); background: var(--icf-surface); color: var(--icf-ink); }
+  #oc-cards-resumo { font-size: 12.5px; color: var(--icf-ink-2, var(--icf-ink)); }
+  #oc-cards-wrap { max-height: 620px; }
+  .oc-tab tr.oc-vg td { background: var(--icf-inset); font-weight: 700; cursor: pointer; }
+  .oc-tab tr.oc-vg:hover td { background: color-mix(in srgb, #2a78d6 10%, var(--icf-inset)); }
+  .oc-tab tr.oc-vg td:first-child::before { content: '▸'; display: inline-block; width: 14px; color: var(--icf-ink-3); }
+  .oc-tab tr.oc-vg[aria-expanded="true"] td:first-child::before { content: '▾'; }
+  .oc-tab td.oc-cd { padding-left: 22px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .oc-tab td.oc-cd small { color: var(--icf-ink-3); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .oc-tab td.nw { white-space: nowrap; }
+  .oc-sit { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; background: var(--icf-inset); color: var(--icf-ink-2, var(--icf-ink)); }
+  .oc-sit.venda { background: color-mix(in srgb, #14a05c 16%, transparent); color: #0f7a46; }
+  .oc-sit.perdido { background: color-mix(in srgb, #c0392b 14%, transparent); color: #a2301f; }
+  .oc-sit.negociacao { background: color-mix(in srgb, #2a78d6 15%, transparent); color: #1d5fae; }
+  html[data-theme="dark"] .oc-sit.venda { color: #5fd39a; } html[data-theme="dark"] .oc-sit.perdido { color: #ff8a7a; } html[data-theme="dark"] .oc-sit.negociacao { color: #8bbcf5; }
   details.oc-regras { background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); padding: 10px 14px; font-size: 13px; }
   details.oc-regras summary { cursor: pointer; font-weight: 700; }
   details.oc-regras ul { margin: 8px 0 0; padding-left: 18px; color: var(--icf-ink-2, var(--icf-ink)); display: grid; gap: 4px; }
@@ -125,7 +142,8 @@
       <label class="oc-campo"><span>Semana de entrada</span><select id="oc-sem" aria-label="Semana de entrada"><option value="">Todas</option></select></label>
       <label class="oc-campo"><span>Dia de entrada</span><select id="oc-dia" aria-label="Dia de entrada"><option value="">Todos</option></select></label>
       <label class="oc-campo"><span>Canal de origem</span><select id="oc-canal" aria-label="Canal de origem"><option value="">Todos</option></select></label>
-      <label class="oc-campo"><span>Segmento</span><select id="oc-seg" aria-label="Segmento"><option value="">Todos</option></select></label>
+      <label class="oc-campo"><span>Origem</span><select id="oc-orig" aria-label="Origem"><option value="">Todas</option></select></label>
+      <label class="oc-campo"><span>Tipo de negócio</span><select id="oc-seg" aria-label="Tipo de negócio"><option value="">Todos</option></select></label>
       <label class="oc-campo"><span>Vendedor</span><select id="oc-vend" aria-label="Vendedor"><option value="">Todos</option></select></label>
       <button type="button" class="oc-botao" id="oc-limpar">Limpar filtros</button>
     </div>
@@ -166,6 +184,14 @@
 
   <section class="oc-card"><h2>Funil por canal de origem</h2><div class="oc-nota">Todos os canais, com os demais filtros. Clique num canal para filtrar.</div><div class="oc-corpo oc-tab-wrap"><table class="oc-tab" id="oc-t-canal"></table></div></section>
   <section class="oc-card"><h2>Funil por vendedor</h2><div class="oc-nota">Vendedores com 3 ou mais propostas (ou alguma venda) no período, ordenados por vendas. Clique para filtrar.</div><div class="oc-corpo oc-tab-wrap"><table class="oc-tab" id="oc-t-vend"></table></div></section>
+  <section class="oc-card" id="oc-card-cards"><h2>Cards do filtro por vendedor</h2>
+    <div class="oc-mat-topo"><span id="oc-cards-resumo">—</span>
+      <div class="oc-cards-ferr"><input type="search" id="oc-cards-busca" placeholder="Procurar card, código ou etapa" aria-label="Procurar card, código ou etapa">
+        <button type="button" class="oc-excel" id="oc-cards-abrir">Abrir todos</button><button type="button" class="oc-excel" id="oc-cards-excel">Baixar Excel</button></div>
+    </div>
+    <div class="oc-nota">Os cards de cada vendedor com todos os filtros acima. Clique no vendedor para abrir ou fechar a lista dele.</div>
+    <div class="oc-corpo oc-tab-wrap" id="oc-cards-wrap"><table class="oc-tab" id="oc-t-cards"></table></div>
+  </section>
   <section class="oc-card"><h2>O que o Groner responde hoje — e o que falta registrar</h2><div class="oc-corpo oc-tab-wrap"><table class="oc-tab" id="oc-t-cob"></table></div></section>
 
   <details class="oc-regras"><summary>Regras da base e o que ficou de fora</summary><ul id="oc-regras"></ul></details>
@@ -233,7 +259,8 @@
     'oc-sem': { ler: function (r) { return segunda(r.d); }, rot: rotSemana, ordem: function (a, b) { return a < b ? 1 : a > b ? -1 : 0; } },
     'oc-dia': { ler: function (r) { return r.d || ''; }, rot: rotDia, ordem: function (a, b) { return a < b ? 1 : a > b ? -1 : 0; } },
     'oc-canal': { ler: function (r) { return r.c; }, rot: function (v) { return v; } },
-    'oc-seg': { ler: function (r) { return r.s; }, rot: function (v) { return v; } },
+    'oc-orig': { ler: function (r) { return r.o || '(sem origem)'; }, rot: function (v) { return v; } },
+    'oc-seg': { ler: function (r) { return r.tn || r.s; }, rot: function (v) { return v; } },
     'oc-vend': { ler: function (r) { return r.v; }, rot: function (v) { return v; } },
   };
   var IDS = Object.keys(FILTROS);
@@ -252,7 +279,7 @@
       var marcados = selecao(id);
       marcados.forEach(function (v) { if (!(v in m)) m[v] = 0; });
       var chaves = Object.keys(m).sort(f.ordem || function (a, b) { return m[b] - m[a]; });
-      el(id).innerHTML = '<option value="">' + (id === 'oc-sem' ? 'Todas' : 'Todos') + '</option>' + chaves.map(function (k) { return '<option value="' + esc(k) + '">' + esc(f.rot(k)) + ' (' + NUM.format(m[k]) + ')</option>'; }).join('');
+      el(id).innerHTML = '<option value="">' + (id === 'oc-sem' || id === 'oc-orig' ? 'Todas' : 'Todos') + '</option>' + chaves.map(function (k) { return '<option value="' + esc(k) + '">' + esc(f.rot(k)) + ' (' + NUM.format(m[k]) + ')</option>'; }).join('');
       CaixaFiltro.manter(el(id), marcados);
     });
     forcado = null;
@@ -509,6 +536,75 @@
       dados.cobertura.map(function (c) { return '<tr><td>' + esc(c[0]) + '</td><td>' + esc(c[1]) + '</td><td><span class="tag ' + c[2] + '">' + (c[2] === 'direto' ? 'dado direto' : c[2] === 'sem' ? 'sem dado' : 'aproximação') + '</span></td><td>' + esc(c[3]) + '</td></tr>'; }).join('') + '</tbody>';
   }
 
+  // ---- Cards do filtro por vendedor (nome, etapa e funil vêm de /operacao-comercial/cards, carregada uma vez) ----
+  var detalhe = null, carregandoDetalhe = false, vAbertos = {}, todosAbertos = false, ultimosCards = [];
+  function situacao(r) {
+    return r.vd ? ['Venda', 'venda'] : r.pd ? ['Perdido', 'perdido'] : r.neg ? ['Em negociação', 'negociacao'] : r.p ? ['Com proposta', 'negociacao'] : r.q ? ['Qualificado', ''] : r.ct ? ['Contatado', ''] : ['Na fila de entrada', ''];
+  }
+  function dataBr(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; }
+  function carregarDetalhe() {
+    if (detalhe || carregandoDetalhe) return;
+    carregandoDetalhe = true;
+    fetch('/api/indicadores/operacao-comercial/cards', { headers: { accept: 'application/json' } }).then(function (r) {
+      if (!r.ok) throw new Error('Erro ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      detalhe = {}; (d.linhas || []).forEach(function (x) { detalhe[x[0]] = x; });
+      tabelaCards(filtrados());
+    }).catch(function (e) { el('oc-t-cards').innerHTML = '<tbody><tr><td class="oc-vazio">Não foi possível carregar os cards: ' + esc(e.message) + '</td></tr></tbody>'; })
+      .then(function () { carregandoDetalhe = false; });
+  }
+  function infoCard(r) { var d = (detalhe && detalhe[r.id]) || []; return { nome: d[1] || '', etapa: d[2] || '', funil: d[3] || '', previsao: d[4] || '' }; }
+  function tabelaCards(l) {
+    if (!detalhe) { el('oc-t-cards').innerHTML = '<tbody><tr><td class="oc-vazio">Carregando os cards…</td></tr></tbody>'; el('oc-cards-resumo').textContent = NUM.format(l.length) + ' card(s) no filtro'; carregarDetalhe(); return; }
+    var b = (el('oc-cards-busca').value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    if (b) l = l.filter(function (r) { var i = infoCard(r); return (String(r.id) + ' ' + i.nome + ' ' + i.etapa + ' ' + i.funil).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().indexOf(b) >= 0; });
+    ultimosCards = l;
+    var g = {}; l.forEach(function (r) { (g[r.v] = g[r.v] || []).push(r); });
+    var vs = Object.keys(g).sort(function (a, b) { return g[b].length - g[a].length || a.localeCompare(b, 'pt-BR'); });
+    var vendas = conta(l, 'vd');
+    el('oc-cards-resumo').innerHTML = '<b>' + NUM.format(l.length) + '</b> card(s) de <b>' + NUM.format(vs.length) + '</b> vendedor(es) · ' + NUM.format(vendas) + ' venda(s) · ' + NUM.format(conta(l, 'neg')) + ' em negociação' + (b ? ' · busca: “' + esc(el('oc-cards-busca').value) + '”' : '');
+    el('oc-cards-abrir').textContent = todosAbertos ? 'Fechar todos' : 'Abrir todos';
+    if (!l.length) { el('oc-t-cards').innerHTML = '<tbody><tr><td class="oc-vazio">Nenhum card com os filtros escolhidos.</td></tr></tbody>'; return; }
+    var MAX = 300, auto = vs.length === 1 || !!b;
+    var head = '<thead><tr><th>Vendedor / card</th><th>Entrada</th><th>Canal · origem</th><th>Tipo de negócio</th><th>Funil · etapa atual</th><th>Situação</th><th class="num">Proposta</th><th class="num">Venda</th><th>1ª proposta</th><th>Data da venda</th><th>Previsão</th></tr></thead>';
+    var corpo = vs.map(function (v) {
+      var x = g[v], aberto = todosAbertos || vAbertos[v] === true || (auto && vAbertos[v] !== false);
+      var topo = '<tr class="oc-vg" data-vgrupo="' + esc(v) + '" aria-expanded="' + !!aberto + '" title="Clique para ' + (aberto ? 'fechar' : 'abrir') + '"><td>' + esc(v) + ' <small>(' + NUM.format(x.length) + ')</small></td><td colspan="4"></td><td class="nw">' + NUM.format(conta(x, 'vd')) + ' venda(s) · ' + NUM.format(conta(x, 'neg')) + ' em neg.</td><td class="num">' + curto(soma(x, 'vp')) + '</td><td class="num">' + curto(soma(x, 'vv')) + '</td><td colspan="3"></td></tr>';
+      if (!aberto) return topo;
+      var cards = x.slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.id - a.id; });
+      var linhas = cards.slice(0, MAX).map(function (r) {
+        var i = infoCard(r), st = situacao(r);
+        return '<tr><td class="oc-cd" title="' + esc(r.id + ' | ' + i.nome) + '"><small>' + r.id + '</small>' + esc(i.nome || '—') + '</td><td class="nw">' + dataBr(r.d) + '</td><td>' + esc(r.c) + (r.o ? ' · <small>' + esc(r.o) + '</small>' : '') + '</td><td class="nw">' + esc(r.tn || r.s) + '</td>' +
+          '<td title="' + esc(i.funil) + '">' + esc(i.funil.replace(/^(\d{2})\..*$/, '$1')) + (i.funil ? ' · ' : '') + esc(i.etapa) + '</td><td><span class="oc-sit ' + st[1] + '">' + st[0] + '</span></td>' +
+          '<td class="num">' + (r.vp ? BRL.format(r.vp) : '<span class="zero">—</span>') + '</td><td class="num">' + (r.vv ? BRL.format(r.vv) : '<span class="zero">—</span>') + '</td>' +
+          '<td class="nw">' + dataBr(r.dpp) + '</td><td class="nw">' + dataBr(r.dvv) + '</td><td class="nw">' + dataBr(i.previsao) + '</td></tr>';
+      }).join('');
+      return topo + linhas + (cards.length > MAX ? '<tr><td colspan="11" class="oc-vazio">+ ' + NUM.format(cards.length - MAX) + ' card(s) deste vendedor: use os filtros, a busca ou o Excel para ver todos.</td></tr>' : '');
+    }).join('');
+    el('oc-t-cards').innerHTML = head + '<tbody>' + corpo + '</tbody>';
+  }
+  function baixarCards(botao) {
+    if (!detalhe) { window.alert('Os cards ainda estão carregando.'); return; }
+    var l = ultimosCards;
+    if (!l.length) { window.alert('Nenhum card com os filtros escolhidos.'); return; }
+    window.baixarPlanilha({
+      nome: 'operacao-comercial-cards',
+      abas: [{
+        nome: 'Cards do filtro',
+        colunas: [{ titulo: 'Vendedor', largura: 24 }, { titulo: 'Código', tipo: 'numero', largura: 10 }, { titulo: 'Card', largura: 36 }, { titulo: 'Entrada', tipo: 'data', largura: 12 },
+          { titulo: 'Canal', largura: 18 }, { titulo: 'Origem', largura: 24 }, { titulo: 'Tipo de negócio', largura: 18 }, { titulo: 'Funil', largura: 26 }, { titulo: 'Etapa atual', largura: 28 },
+          { titulo: 'Situação', largura: 16 }, { titulo: 'Valor proposta', tipo: 'moeda', largura: 16 }, { titulo: 'Valor venda', tipo: 'moeda', largura: 16 },
+          { titulo: '1ª proposta', tipo: 'data', largura: 12 }, { titulo: 'Data da venda', tipo: 'data', largura: 12 }, { titulo: 'Previsão de fechamento', tipo: 'data', largura: 14 }],
+        linhas: l.slice().sort(function (a, b) { return a.v.localeCompare(b.v, 'pt-BR') || (a.d < b.d ? 1 : -1); }).map(function (r) {
+          var i = infoCard(r);
+          return [r.v, r.id, i.nome || null, r.d || null, r.c, r.o || null, r.tn || r.s, i.funil || null, i.etapa || null, situacao(r)[0], r.vp || null, r.vv || null, r.dpp || null, r.dvv || null, i.previsao || null];
+        }),
+        rodape: ['Total', l.length, null, null, null, null, null, null, null, NUM.format(conta(l, 'vd')) + ' venda(s)', soma(l, 'vp'), soma(l, 'vv'), null, null, null],
+      }],
+    }, botao);
+  }
+
   function desenhar() {
     var l = filtrados();
     preencherFiltros();
@@ -524,6 +620,7 @@
     barras('oc-perda', Object.keys(mo).sort(function (a, b) { return mo[b] - mo[a]; }).slice(0, 10).map(function (k) { return [k.charAt(0) + k.slice(1).toLowerCase(), mo[k]]; }), { cinza: true });
     tabelaCanal();
     tabelaVendedor(l);
+    tabelaCards(l);
   }
 
   function alternar(filtro, valor) {
@@ -546,6 +643,17 @@
     });
   });
   [].forEach.call(document.querySelectorAll('[data-rapido]'), function (b) { b.addEventListener('click', function () { aplicarPeriodo(periodoRapido(b.dataset.rapido)); }); });
+  el('oc-t-cards').addEventListener('click', function (e) {
+    var t = e.target.closest('tr[data-vgrupo]'); if (!t) return;
+    var v = t.dataset.vgrupo, aberto = t.getAttribute('aria-expanded') === 'true';
+    if (todosAbertos && aberto) { todosAbertos = false; Object.keys(vAbertos).forEach(function (k) { delete vAbertos[k]; }); ultimosCards.forEach(function (r) { vAbertos[r.v] = true; }); }
+    vAbertos[v] = !aberto;
+    tabelaCards(filtrados());
+  });
+  el('oc-cards-abrir').addEventListener('click', function () { todosAbertos = !todosAbertos; if (!todosAbertos) vAbertos = {}; tabelaCards(filtrados()); });
+  var esperaBusca = null;
+  el('oc-cards-busca').addEventListener('input', function () { clearTimeout(esperaBusca); esperaBusca = setTimeout(function () { tabelaCards(filtrados()); }, 200); });
+  el('oc-cards-excel').addEventListener('click', function () { baixarCards(el('oc-cards-excel')); });
   el('oc-mat-excel').addEventListener('click', function () { baixarMatriz(el('oc-mat-excel')); });
   IDS.forEach(function (id) { CaixaFiltro.aplicar(el(id)); el(id).addEventListener('change', desenhar); });
   el('oc-limpar').addEventListener('click', function () { IDS.forEach(function (id) { el(id).value = ''; }); desenhar(); });
@@ -562,11 +670,12 @@
     el('oc-regras').innerHTML = [
       'Cada lead é um card do Groner; o período (ano, mês, semana e dia) é a data de cadastro do card. Semana vai de segunda a domingo.',
       'No quadro "Arquitetura por semana e por dia", a parte de Produção conta cada acontecimento na data em que ele aconteceu: contato (saiu da fila de entrada), reunião agendada, qualificação, 1ª proposta, venda e perda.',
-      'Canal de origem vem da "origem do lead": Prospecção de Campo = Outbound (campo); Expert, Parceiro e Parceria = Experts/Parceiros; Meta Ads, GronerZap e redes sociais = Inbound digital; Agente Indicador = Indicação; feiras = Eventos.',
-      'Segmento vem do tipo do negócio (B2C/Residencial = B2C; os demais tipos = B2B; sem tipo, PF = B2C e PJ = B2B).',
+      'Canal vem da "origem do lead": ICF_Expert = Expert Indicador; Agente Indicador = Indicador; Parceiro Comercial e Parceria Técnica = Parceiro; ICF_Licenciados = Licenciado; Meta Ads, GronerZap, Redes Sociais, site e BotConversa = Tráfego Pago; Prospecção de Campo = Prospecção; o resto (feira, Grupo Direto, Cliente Base…) = Outros.',
+      'Tipo de negócio: B2B = CNPJ (lead PJ) = B2B · Varejo; B2C = CPF (lead PF), pela proposta: até R$ 35 mil = B2C · Residência, acima = B2C · Alto Padrão, sem proposta = B2C · sem proposta.',
       'Ficaram de fora ' + NUM.format((d.excluidos && d.excluidos.rh) || 0) + ' card(s) de RH (funil 20, tipo RH Contratação ou origem Contratação) e os cards sem data de cadastro.',
       'Proposta, valor, primeira proposta e vendas vêm das propostas e vendas sincronizadas com o Groner (venda = card ligado a uma venda ou com data de venda).',
-      'Nomes e contatos dos clientes não entram nesta aba.',
+      'Contatos dos clientes (telefone, e-mail) não entram nesta aba. O nome do card aparece só na lista "Cards do filtro por vendedor", carregada à parte.',
+      'Origem é a "origem do lead" cadastrada no Groner (Configurações › Origens); Canal agrupa as origens.',
     ].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
     tabelaCobertura();
     // Começa no ano mais recente (como o painel de Gestão Comercial).

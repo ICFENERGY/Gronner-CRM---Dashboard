@@ -14,9 +14,10 @@
   body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
   html.embed body { padding: 4px 4px 16px; }
   #fs-root { max-width: 1700px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  .fs-filtros { display: grid; grid-template-columns: repeat(2, minmax(110px, .7fr)) repeat(4, minmax(150px, 1.2fr)) auto; gap: 12px; align-items: end;
+  .fs-filtros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: end;
     padding: 14px 18px; background: #1b3550; border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
-  @media (max-width: 1000px) { .fs-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 1300px) { .fs-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .fs-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .fs-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .fs-campo > span { font-size: 12px; font-weight: 700; color: #fff; }
   .fs-campo select, .fs-campo input { width: 100%; min-width: 0; height: 34px; padding: 0 10px; font: inherit; font-size: 13px; border-radius: 4px; border: 1px solid #c9d6e2; background: #fff; color: #132d46; }
@@ -124,6 +125,59 @@
   .fs-btn-xls:hover { filter: brightness(1.1); }
   .fs-btn-xls:disabled { opacity: .6; cursor: wait; }
   .fs-btn-xls:focus-visible { outline: 2px solid var(--icf-brand); outline-offset: 2px; }
+  /* Comparativo por Tipo de Projeto (segmentação de mercado pela faixa de valor) */
+  .fs-seg-sup { margin: 0 0 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: #d9822b; text-transform: uppercase; }
+  .fs-seg-h { margin: 0 0 10px; font: 700 26px Georgia, 'Times New Roman', serif; color: #1b3550; text-align: center; }
+  html[data-theme="dark"] .fs-seg-h { color: #e6eef6; }
+  .fs-seg-tit { margin: 10px 0 6px; font-size: 12.5px; color: var(--icf-ink-3); }
+  .fs-seg-tit b { color: #1b3550; letter-spacing: .03em; } html[data-theme="dark"] .fs-seg-tit b { color: #9cc3ea; }
+  .fs-seg-tit.laranja b { color: #d9822b; }
+  .fs-seg-wrap { overflow-x: auto; }
+  table.fs-segtab { width: 100%; min-width: 820px; border-collapse: collapse; font-size: 13px; }
+  .fs-segtab th { background: #1b3550; color: #fff; font-weight: 700; padding: 9px 10px; text-align: center; border-right: 1px solid #2d4b6b; }
+  .fs-segtab td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--icf-line); font-variant-numeric: tabular-nums; }
+  .fs-segtab tbody tr:nth-child(odd) td { background: color-mix(in srgb, var(--icf-inset) 55%, var(--icf-surface)); }
+  .fs-segtab tr.tot td { font-weight: 700; background: color-mix(in srgb, #2a78d6 12%, var(--icf-surface)) !important; color: #1b3550; }
+  html[data-theme="dark"] .fs-segtab tr.tot td { color: #e6eef6; }
+  .fs-segtab tr.grande td { background: color-mix(in srgb, #d9822b 12%, var(--icf-surface)) !important; }
+  .fs-segtab td.b { font-weight: 700; }
+  .fs-segtab tr.sep td { background: var(--icf-surface) !important; text-align: left; padding: 4px 0; border-bottom: 0; }
+  .fs-segtab .acima { color: #14a05c; font-weight: 700; } .fs-segtab .abaixo { color: #c0392b; font-weight: 700; }
+  .fs-seg-rodape { margin: 8px 0 0; font-size: 11.5px; font-style: italic; color: var(--icf-ink-3); line-height: 1.45; }
+  .fs-seg-obj { margin-top: 12px; padding: 14px 16px 16px; border-radius: 8px; background: #1b3550; color: #fff; }
+  .fs-seg-obj h3 { margin: 0 0 12px; text-align: center; font-size: 15px; letter-spacing: .05em; color: #f0a63a; }
+  .fs-seg-obj-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 900px) { .fs-seg-obj-grade { grid-template-columns: 1fr; } }
+  .fs-seg-obj-c { padding: 12px 14px; border-radius: 6px; background: #22446a; border: 1px solid #36597f; font-size: 13px; line-height: 1.45; }
+  .fs-seg-obj-c h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .04em; color: #f0a63a; text-transform: uppercase; }
+  .fs-seg-obj-c .acima { color: #5fd39a; font-weight: 700; } .fs-seg-obj-c .abaixo { color: #ff8a7a; font-weight: 700; }
+  .fs-seg-obj-c p { margin: 4px 0 0; color: #dbe6f0; }
+  /* Resultado do funil */
+  .fs-res-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1100px) { .fs-res-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .fs-res-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fs-res { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--icf-line); border-left: 5px solid var(--icf-line-strong); }
+  .fs-res b { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .fs-res span { display: block; font-size: 12.5px; font-weight: 700; color: var(--icf-ink-2, var(--icf-ink)); }
+  .fs-res small { display: block; font-size: 11.5px; color: var(--icf-ink-3); font-variant-numeric: tabular-nums; }
+  .fs-res.ganho { border-left-color: #14a05c; } .fs-res.perdido { border-left-color: #c0392b; } .fs-res.neg { border-left-color: var(--cat-1); }
+  .fs-res.conv { border-left-color: #1b3550; } .fs-res.prev { border-left-color: #d9822b; } .fs-res.venc { border-left-color: #a2301f; }
+  .fs-linha--res { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1.35fr); }
+  @media (max-width: 1400px) { .fs-linha--res { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .fs-linha--res { grid-template-columns: 1fr; } }
+  .fs-etapas { display: flex; flex-direction: column; gap: 4px; }
+  .fs-etapa { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; gap: 8px; align-items: center; font-size: 11.5px; padding: 2px 4px; border-radius: 4px; cursor: pointer; }
+  .fs-etapa:hover { background: var(--icf-inset); } .fs-etapa.is-sel { background: var(--icf-brand-soft); }
+  .fs-etapa:focus-visible { outline: 2px solid var(--icf-brand); }
+  .fs-etapa span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  .fs-etapa i { display: block; height: 14px; border-radius: 3px; background: var(--cat-1); min-width: 2px; }
+  .fs-etapa em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fs-etapa em small { font-weight: 500; color: var(--icf-ink-3); }
+  .fs-tab tbody tr[data-filtro] { cursor: pointer; }
+  .fs-tab tbody tr[data-filtro]:hover td { background: var(--icf-inset); }
+  .fs-tab tbody tr.is-sel td { background: var(--icf-brand-soft); }
+  .fs-tab .ok { color: #0f7a46; font-weight: 700; } .fs-tab .ruim { color: #a2301f; font-weight: 700; }
+  html[data-theme="dark"] .fs-tab .ok { color: #5fd39a; } html[data-theme="dark"] .fs-tab .ruim { color: #ff8a7a; }
   .fs-vazio { padding: 20px; text-align: center; color: var(--icf-ink-3); }
   .fs-dica { position: fixed; pointer-events: none; z-index: 50; padding: 6px 9px; border-radius: 6px; background: #132d46; color: #fff; font-size: 12px; box-shadow: var(--icf-shadow); opacity: 0; transition: opacity .1s; max-width: 340px; }
   /* Expandir quadro (modo foco): o quadro abre grande por cima da página; no painel, o iframe ocupa a tela visível. */
@@ -164,6 +218,9 @@
     <div class="fs-campo" title="Mês de abertura do card"><span id="fs-mes-rot">Mês</span><div class="fs-caixa" id="fs-mes" data-rotulo="Mês"></div></div>
     <div class="fs-campo" title="Etapa do card no Funil de Vendas Solar (04)"><span id="fs-status-rot">Status</span><div class="fs-caixa" id="fs-status" data-rotulo="Status"></div></div>
     <div class="fs-campo" title="Tipo de projeto do card, como no Groner"><span id="fs-tipo-neg-rot">Tipo de projeto</span><div class="fs-caixa" id="fs-tipo-neg" data-rotulo="Tipo de projeto"></div></div>
+    <div class="fs-campo" title="Canal pela origem do lead: Expert Indicador, Indicador, Parceiro, Licenciado, Tráfego Pago, Prospecção ou Outros"><span id="fs-canal-rot">Canal</span><div class="fs-caixa" id="fs-canal" data-rotulo="Canal"></div></div>
+    <div class="fs-campo" title="B2B = CNPJ · B2C = CPF: Residência até R$ 35 mil, Alto Padrão acima"><span id="fs-tnicf-rot">Tipo de negócio</span><div class="fs-caixa" id="fs-tnicf" data-rotulo="Tipo de negócio"></div></div>
+    <div class="fs-campo" title="Origem do lead, como cadastrada no Groner (Configurações › Origens)"><span id="fs-origem-rot">Origem</span><div class="fs-caixa" id="fs-origem" data-rotulo="Origem"></div></div>
     <div class="fs-campo"><span id="fs-vendedor-rot">Vendedor</span><div class="fs-caixa" id="fs-vendedor" data-rotulo="Vendedor"></div></div>
     <div class="fs-campo"><span id="fs-cliente-rot">Cliente</span><div class="fs-caixa" id="fs-cliente" data-rotulo="Cliente"></div></div>
     <button type="button" class="fs-botao" id="fs-limpar">Limpar Filtros</button>
@@ -179,9 +236,21 @@
     <div class="fs-kpi"><b id="fs-k-ticket">—</b><span>Ticket Médio (Proposta)</span></div>
   </section>
 
+  <section class="fs-card"><h2>Comparativo por Tipo de Projeto</h2>
+    <div class="fs-corpo" id="fs-seg"></div></section>
+
+  <section class="fs-card"><h2>Resultado do funil</h2>
+    <div class="fs-nota">Cards do Funil de Vendas Solar com os filtros acima, incluindo os ganhos (que viraram venda). Os perdidos saem do funil 04 para os funis de perda (22 e 23) e por isso não entram aqui.</div>
+    <div class="fs-corpo"><div class="fs-res-kpis" id="fs-res-kpis"></div></div></section>
+  <div class="fs-linha fs-linha--res">
+    <section class="fs-card"><h2>Funil por etapa</h2><div class="fs-nota">Cards em negociação em cada etapa, valor e dias parados na etapa (média). Clique para filtrar.</div><div class="fs-corpo"><div class="fs-etapas" id="fs-res-etapas"></div></div></section>
+    <section class="fs-card"><h2>Resultado por vendedor</h2><div class="fs-nota">Clique num vendedor para filtrar.</div><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-res-vend"></table></div></section>
+    <section class="fs-card"><h2>Resultado por canal</h2><div class="fs-nota">Canal pela origem do lead (Expert Indicador, Indicador, Parceiro, Licenciado, Tráfego Pago, Prospecção, Outros). Clique para filtrar.</div><div class="fs-corpo fs-tab-wrap"><table class="fs-tab" id="fs-res-orig"></table></div></section>
+  </div>
+
   <div class="fs-linha fs-linha--1">
     <section class="fs-card"><h2>Tipo de projeto</h2><div class="fs-corpo fs-rosca" id="fs-tipo"></div></section>
-    <section class="fs-card"><h2>Tipo de Negócio</h2><div class="fs-corpo" id="fs-negocio"></div></section>
+    <section class="fs-card"><h2>Tipo da proposta</h2><div class="fs-corpo" id="fs-negocio"></div></section>
     <section class="fs-card"><h2>Status das tarefas</h2><div class="fs-nota">Clique num status para filtrar.</div><div class="fs-corpo fs-rosca" id="fs-st"></div></section>
     <section class="fs-card"><h2>Negócios por analista</h2><div class="fs-nota">Clique num nome para filtrar.</div><div class="fs-corpo fs-rosca" id="fs-vend"></div></section>
     <section class="fs-card"><h2>Previsão de Fechamento</h2><div class="fs-corpo fs-rosca" id="fs-prev"></div></section>
@@ -244,8 +313,8 @@
   var DEC = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   var CORES = ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', 'var(--cat-5)', 'var(--cat-6)', 'var(--cat-7)', 'var(--cat-8)'];
-  var dados = [], fechados = {};
-  var SEM_TIPO = '__sem_tipo__';
+  var dados = [], todos = [], fechados = {};
+  var SEM_TIPO = '__sem_tipo__', SEM_ORIGEM = '(Sem origem)';
   function el(id) { return document.getElementById(id); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
@@ -269,18 +338,20 @@
   });
 
   // ---- filtros: caixas de seleção (marcar um ou vários; nada marcado = todos) ----
-  var CAIXAS = ['fs-ano', 'fs-mes', 'fs-status', 'fs-tipo-neg', 'fs-vendedor', 'fs-cliente'];
+  var CAIXAS = ['fs-ano', 'fs-mes', 'fs-status', 'fs-tipo-neg', 'fs-canal', 'fs-tnicf', 'fs-origem', 'fs-vendedor', 'fs-cliente'];
   var SEL = {}, OPC = {};
   CAIXAS.forEach(function (id) { SEL[id] = new Set(); OPC[id] = []; });
-  function filtros() { return { ano: SEL['fs-ano'], mes: SEL['fs-mes'], status: SEL['fs-status'], tipoNeg: SEL['fs-tipo-neg'], vendedor: SEL['fs-vendedor'], cliente: SEL['fs-cliente'] }; }
-  function filtrados() {
+  function filtros() { return { ano: SEL['fs-ano'], mes: SEL['fs-mes'], status: SEL['fs-status'], tipoNeg: SEL['fs-tipo-neg'], canal: SEL['fs-canal'], tnicf: SEL['fs-tnicf'], origem: SEL['fs-origem'], vendedor: SEL['fs-vendedor'], cliente: SEL['fs-cliente'] }; }
+  function filtrar(lista) {
     var f = filtros();
     var em = function (set, v) { return !set.size || set.has(String(v == null || v === '' ? '' : v)); };
-    return dados.filter(function (r) {
+    return lista.filter(function (r) {
       return em(f.ano, r.ano) && em(f.mes, r.mes) && em(f.status, r.etapa) && em(f.tipoNeg, r.tipoProjeto || SEM_TIPO) &&
-        em(f.vendedor, r.vendedor) && em(f.cliente, r.nome);
+        em(f.canal, r.canal || 'Outros') && em(f.tnicf, r.negocio || '') && em(f.origem, r.origem || SEM_ORIGEM) && em(f.vendedor, r.vendedor) && em(f.cliente, r.nome);
     });
   }
+  // Cards em negociação e perdidos (os quadros de sempre); o Resultado do funil usa também os ganhos.
+  function filtrados() { return filtrar(dados); }
   function rotuloCaixa(id) {
     var set = SEL[id];
     if (!set.size) return 'Todos';
@@ -333,6 +404,16 @@
     preencher('fs-status', Object.keys(st).sort(function (a, b) { return ordem[a] - ordem[b]; }).map(function (e) { return { v: e, r: e, n: st[e] }; }));
     var tipos = conta(function (r) { return r.tipoProjeto || SEM_TIPO; });
     preencher('fs-tipo-neg', Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }).map(function (k) { return { v: k, r: k === SEM_TIPO ? '(Em branco)' : k, n: tipos[k] }; }));
+    var ORD_CANAL = ['Expert Indicador', 'Indicador', 'Parceiro', 'Licenciado', 'Tráfego Pago', 'Prospecção', 'Outros'];
+    var ORD_TN = ['B2C · Residência', 'B2C · Alto Padrão', 'B2B · Varejo', 'B2C · sem proposta'];
+    var porOrdem = function (id, campo, ordem) {
+      var m = {}; todos.forEach(function (r) { var k = r[campo]; if (k) m[k] = (m[k] || 0) + 1; });
+      preencher(id, Object.keys(m).sort(function (a, b) { return (ordem.indexOf(a) + 99) % 99 - (ordem.indexOf(b) + 99) % 99; }).map(function (k) { return { v: k, r: k, n: m[k] }; }));
+    };
+    porOrdem('fs-canal', 'canal', ORD_CANAL);
+    porOrdem('fs-tnicf', 'negocio', ORD_TN);
+    var orig = {}; todos.forEach(function (r) { var k = r.origem || SEM_ORIGEM; orig[k] = (orig[k] || 0) + 1; });
+    preencher('fs-origem', Object.keys(orig).sort(function (a, b) { return a === SEM_ORIGEM ? 1 : b === SEM_ORIGEM ? -1 : a.localeCompare(b, 'pt-BR'); }).map(function (k) { return { v: k, r: k, n: orig[k] }; }));
     var vend = conta(function (r) { return r.vendedor; });
     preencher('fs-vendedor', Object.keys(vend).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (v) { return { v: v, r: v, n: vend[v] }; }));
     var cli = conta(function (r) { return r.nome; });
@@ -647,11 +728,127 @@
       }).join('') + '</tbody><tfoot>' + linha(linhaDeTotal('Total geral', todas), '', '<td class="fs-ex-nome">Total geral</td>') + '</tfoot>';
   }
 
+  // ---- Comparativo por Tipo de Projeto: cards em negociação separados pela faixa de valor da proposta ----
+  // Funil operacional = as três faixas (base 100%); Grandes Contas (acima de R$ 700 mil) ficam fora da conta percentual.
+  // Regras comerciais (shared/segmentacao.js): B2B = CNPJ; B2C = CPF, Residência até R$ 35 mil e Alto Padrão acima.
+  var SEGMENTOS = [
+    { k: 'B2C Residência', neg: 'B2C · Residência', faixa: 'CPF · até R$ 35.000', obj: 0.15 },
+    { k: 'B2C Alto Padrão', neg: 'B2C · Alto Padrão', faixa: 'CPF · acima de R$ 35.000', obj: 0.25 },
+    { k: 'B2B Varejo', neg: 'B2B · Varejo', faixa: 'CNPJ', obj: 0.60 },
+  ];
+  function mi(v) { return v >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'M' : v >= 1e3 ? 'R$ ' + Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil' : BRL0.format(v); }
+  function pp(x) { return (x >= 0 ? '+' : '−') + Math.abs(x * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' p.p.'; }
+  function pc(x) { return (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; }
+  function comparativo(lt) {
+    var neg = lt.filter(function (x) { return x.fase === 'negociacao'; });
+    var seg = SEGMENTOS.map(function (s) { return { s: s, n: 0, v: 0 }; }), grande = [], branco = 0, zerado = 0, abaixo = 0;
+    neg.forEach(function (x) {
+      var v = Number(x.valorProposta) || 0;
+      if (v <= 0) { if (x.qtdPropostas) zerado++; else branco++; return; }
+      if (v > 700000) { grande.push(x); return; }
+      var g = seg.find(function (z) { return z.s.neg === x.negocio; }); if (g) { g.n++; g.v += v; }
+    });
+    var totN = seg.reduce(function (a, z) { return a + z.n; }, 0), totV = seg.reduce(function (a, z) { return a + z.v; }, 0);
+    var gV = grande.reduce(function (a, x) { return a + (Number(x.valorProposta) || 0); }, 0);
+    var desvio = function (z) { return totV ? z.v / totV - z.s.obj : 0; };
+    var cab = '<thead><tr><th>Tipo de Projeto</th><th>Faixa de Valor</th><th>Qtd.</th><th>Valor Total</th><th>Ticket Médio</th><th>% do Funil<br>Operacional</th><th>Objetivo</th><th>Desvio x Objetivo</th></tr></thead>';
+    var linhas = seg.map(function (z) {
+      var d = desvio(z);
+      return '<tr><td>' + esc(z.s.k) + '</td><td>' + z.s.faixa + '</td><td>' + z.n + '</td><td>' + mi(z.v) + '</td><td>' + (z.n ? BRL0.format(z.v / z.n) : '—') + '</td><td class="b">' + (totV ? pc(z.v / totV) : '—') + '</td><td class="b">' + pc(z.s.obj) + '</td>' +
+        '<td class="' + (!totV ? '' : d >= 0 ? 'acima' : 'abaixo') + '">' + (!totV ? '—' : (d >= 0 ? '▲ ' : '▼ ') + pp(d)) + '</td></tr>';
+    }).join('');
+    var total = '<tr class="tot"><td>Total Funil Operacional</td><td>Até R$ 700.000</td><td>' + totN + '</td><td>' + mi(totV) + '</td><td>' + (totN ? BRL0.format(totV / totN) : '—') + '</td><td>100%</td><td>100%</td><td>—</td></tr>';
+    var gr = '<tr class="grande"><td class="b">Grandes Contas</td><td>CPF ou CNPJ · acima de R$ 700.000</td><td>' + grande.length + '</td><td>' + mi(gV) + '</td><td>' + (grande.length ? BRL0.format(gV / grande.length) : '—') + '</td><td>Fora do %</td><td>—</td><td>—</td></tr>';
+    var fora = branco + zerado + abaixo;
+    var nomes = grande.slice().sort(function (a, b) { return b.valorProposta - a.valorProposta; }).slice(0, 5).map(function (x) {
+      return esc(x.nome || ('card ' + x.codigo)) + ' (' + esc(x.vendedor || 'sem vendedor') + ' — ' + BRL0.format(x.valorProposta) + ', em ' + esc(x.etapa || '—') + ')';
+    });
+    var rodape = '* ' + (fora ? fora + ' card(s) sem valor válido (' + [branco ? branco + ' sem proposta' : '', zerado ? zerado + ' com proposta zerada' : ''].filter(Boolean).join(' + ') + ') não entram nas tabelas. ' : 'Todos os cards em negociação têm valor. ') +
+      (nomes.length ? 'Grandes Contas: ' + nomes.join('; ') + (grande.length > 5 ? ' e mais ' + (grande.length - 5) : '') + ': acompanhamento individual de previsão e próxima ação.' : '');
+    var analise = seg.map(function (z) {
+      var atual = totV ? z.v / totV : 0, d = atual - z.s.obj, dif = Math.abs(d) * totV, ticket = z.n ? z.v / z.n : 0;
+      var texto = !totV ? 'Sem cards no funil operacional com os filtros escolhidos.'
+        : d >= 0 ? mi(dif) + ' acima do objetivo. Manter a geração e focar em converter os ' + z.n + ' projeto(s) da faixa.'
+        : 'Faltam ' + mi(dif) + ' em funil para atingir ' + pc(z.s.obj) + (ticket ? ' (≈ ' + Math.ceil(dif / ticket) + ' projeto(s) ao ticket atual)' : '') + '. Prioridade de prospecção nesta faixa.';
+      return '<div class="fs-seg-obj-c"><h4>' + esc(z.s.k) + '</h4>Atual <b>' + pc(atual) + '</b> &nbsp;|&nbsp; Objetivo <b>' + pc(z.s.obj) + '</b><br>' +
+        (totV ? '<span class="' + (d >= 0 ? 'acima' : 'abaixo') + '">' + (d >= 0 ? '▲ ' : '▼ ') + pp(d) + ' · ' + (d >= 0 ? 'ACIMA DO OBJETIVO' : 'ABAIXO DO OBJETIVO') + '</span>' : '') + '<p>' + texto + '</p></div>';
+    }).join('');
+    el('fs-seg').innerHTML = '<p class="fs-seg-sup">Segmentação de mercado</p><p class="fs-seg-h">Comparativo por Tipo de Projeto</p>' +
+      '<p class="fs-seg-tit"><b>FUNIL OPERACIONAL</b> — B2C Residência + B2C Alto Padrão + B2B Varejo (base 100% do % do funil) · cards em negociação com os filtros acima; B2B = CNPJ, B2C = CPF pela faixa da proposta</p>' +
+      '<div class="fs-seg-wrap"><table class="fs-segtab">' + cab + '<tbody>' + linhas + total +
+      '<tr class="sep"><td colspan="8"><p class="fs-seg-tit laranja"><b>LINHA ISOLADA</b> — acompanhada à parte, não entra na matemática percentual do funil</p></td></tr>' + gr + '</tbody></table></div>' +
+      '<p class="fs-seg-rodape">' + rodape + '</p>' +
+      '<div class="fs-seg-obj"><h3>ANÁLISE DO OBJETIVO DO MIX — FUNIL OPERACIONAL</h3><div class="fs-seg-obj-grade">' + analise + '</div></div>';
+  }
+
+  // ---- Resultado do funil: ganhos x perdidos x em negociação, previsão, etapas, vendedores e origens ----
+  function hojeBR() { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); }
+  function somaDiasIso(d, n) { return new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) + n * DIA_MS).toISOString().slice(0, 10); }
+  function pctF(a, b) { return b ? NUM.format(Math.round(a / b * 1000) / 10) + '%' : '—'; }
+  function grupoRes(l) {
+    var h = hojeBR(), d30 = somaDiasIso(h, 30), r = { n: l.length, gN: 0, gV: 0, pN: 0, pV: 0, nN: 0, nV: 0, aceitas: 0, aceV: 0, prevN: 0, prevV: 0, vencN: 0, vencV: 0 };
+    l.forEach(function (x) {
+      var v = Number(x.valorProposta) || 0;
+      if (x.fase === 'ganho') { r.gN++; r.gV += v; return; }
+      if (x.fase === 'perdido') { r.pN++; r.pV += v; return; }
+      r.nN++; r.nV += v; if (x.aprovada) { r.aceitas++; r.aceV += v; }
+      var p = x.previsaoFechamento;
+      if (p && p < h) { r.vencN++; r.vencV += v; } else if (p && p <= d30) { r.prevN++; r.prevV += v; }
+    });
+    r.conv = r.gN + r.pN ? r.gN / (r.gN + r.pN) : null;
+    return r;
+  }
+  function resultado(lt) {
+    var r = grupoRes(lt);
+    var tile = function (cls, rot, grande, sub, dica) { return '<div class="fs-res ' + cls + '" title="' + esc(dica) + '"><span>' + rot + '</span><b>' + grande + '</b><small>' + sub + '</small></div>'; };
+    el('fs-res-kpis').innerHTML =
+      tile('ganho', 'Ganhos (viraram venda)', r.gN.toLocaleString('pt-BR'), BRL0.format(r.gV) + ' em propostas', 'Cards em etapa de negócio ganho no funil 04') +
+      tile('conv', 'Ticket médio dos ganhos', r.gN ? BRL0.format(r.gV / r.gN) : '—', r.gN + ' ganho(s)', 'Valor das propostas ganhas ÷ quantidade de ganhos') +
+      tile('neg', 'Em negociação', r.nN.toLocaleString('pt-BR'), BRL0.format(r.nV) + ' em propostas', 'Cards ainda abertos no funil') +
+      tile('perdido', 'Propostas aceitas em negociação', r.aceitas.toLocaleString('pt-BR'), pctF(r.aceitas, r.nN) + ' dos cards em negociação · ' + BRL0.format(r.aceV), 'Cards em negociação com proposta marcada como aceita no Groner') +
+      tile('prev', 'Previsão nos próximos 30 dias', BRL0.format(r.prevV), r.prevN + ' card(s) em negociação', 'Previsão de fechamento entre hoje e daqui a 30 dias') +
+      tile('venc', 'Previsão vencida', r.vencN.toLocaleString('pt-BR'), BRL0.format(r.vencV) + ' · previsão já passou', 'Em negociação com previsão de fechamento antes de hoje: atualizar ou fechar');
+    // Funil por etapa (em negociação)
+    var h = hojeBR(), hMs = Date.UTC(+h.slice(0, 4), +h.slice(5, 7) - 1, +h.slice(8, 10)), et = {};
+    lt.forEach(function (x) {
+      if (x.fase !== 'negociacao') return;
+      var k = x.etapa || '(Em branco)', e = et[k] = et[k] || { k: k, n: 0, v: 0, dias: [], ordem: x.ordemEtapa == null ? 90 : x.ordemEtapa };
+      e.n++; e.v += Number(x.valorProposta) || 0;
+      var ent = diaDe(x.entradaEtapa); if (ent != null) e.dias.push((hMs - ent) / DIA_MS);
+    });
+    var itens = Object.keys(et).map(function (k) { return et[k]; }).sort(function (a, b) { return a.ordem - b.ordem || b.n - a.n; });
+    var max = Math.max.apply(null, itens.map(function (x) { return x.n; }).concat([1])), sel = SEL['fs-status'];
+    el('fs-res-etapas').innerHTML = itens.length ? itens.map(function (x) {
+      var md = mediaDe(x.dias);
+      return '<button type="button" class="fs-etapa' + (sel.has(x.k) ? ' is-sel' : '') + '" data-filtro="fs-status" data-valor="' + esc(x.k) + '" data-dica="' + esc('<b>' + esc(x.k) + '</b><br>' + x.n + ' card(s) · ' + BRL0.format(x.v) + (md != null ? '<br>Parados na etapa há ' + Math.round(md) + ' dias, em média' : '')) + '">' +
+        '<span>' + esc(x.k) + '</span><i style="width:' + (100 * x.n / max).toFixed(1) + '%"></i><em>' + x.n + ' <small>· ' + curto(x.v) + (md != null ? ' · ' + Math.round(md) + 'd' : '') + '</small></em></button>';
+    }).join('') : '<p class="fs-vazio">Nenhum card em negociação no filtro.</p>';
+    tabelaRes('fs-res-vend', lt, function (x) { return x.vendedor || '(Em branco)'; }, 'Vendedor', 'fs-vendedor');
+    tabelaRes('fs-res-orig', lt, function (x) { return x.canal || 'Outros'; }, 'Canal', 'fs-canal');
+  }
+  function tabelaRes(id, lt, chave, titulo, filtro) {
+    var g = {}; lt.forEach(function (x) { (g[chave(x)] = g[chave(x)] || []).push(x); });
+    var ks = Object.keys(g).map(function (k) { return [k, grupoRes(g[k])]; }).sort(function (a, b) { return b[1].gN - a[1].gN || b[1].nV - a[1].nV || b[1].n - a[1].n; });
+    if (!ks.length) { el(id).innerHTML = '<tbody><tr><td class="fs-vazio">Sem cards no filtro.</td></tr></tbody>'; return; }
+    var sel = SEL[filtro], tot = grupoRes(lt);
+    var cel = function (v, cls) { return '<td class="num' + (v ? (cls ? ' ' + cls : '') : ' zero') + '">' + (v || 0).toLocaleString('pt-BR') + '</td>'; };
+    var linha = function (rot, r, attrs) {
+      return '<tr' + attrs + '><td>' + esc(rot) + '</td>' + cel(r.nN) + '<td class="num">' + (r.nV ? curto(r.nV) : '<span class="zero">—</span>') + '</td>' + cel(r.aceitas) +
+        cel(r.gN, 'ok') + '<td class="num">' + (r.gV ? curto(r.gV) : '<span class="zero">—</span>') + '</td><td class="num">' + (r.gN ? curto(r.gV / r.gN) : '<span class="zero">—</span>') + '</td>' + cel(r.prevN) + cel(r.vencN, 'ruim') + '</tr>';
+    };
+    el(id).innerHTML = '<thead><tr><th>' + titulo + '</th><th class="num" title="Cards em negociação">Em neg.</th><th class="num">Valor em neg.</th><th class="num" title="Em negociação com proposta aceita">Aceitas</th><th class="num">Ganhos</th><th class="num">Valor ganho</th><th class="num">Ticket ganho</th><th class="num" title="Em negociação com previsão de fechamento nos próximos 30 dias">Prev. 30 dias</th><th class="num" title="Em negociação com previsão de fechamento já passada">Prev. vencida</th></tr></thead><tbody>' +
+      ks.map(function (x) { var clic = x[0] !== '(Em branco)'; return linha(x[0], x[1], clic ? ' data-filtro="' + filtro + '" data-valor="' + esc(x[0]) + '" title="Clique para filtrar"' + (sel.has(x[0]) ? ' class="is-sel"' : '') : ''); }).join('') +
+      '</tbody><tfoot>' + linha('Total', tot, '') + '</tfoot>';
+  }
+
   function desenhar() {
     var l = filtrados(), f = filtros();
+    var lt = filtrar(todos);
+    comparativo(lt);
+    resultado(lt);
     var algum = CAIXAS.some(function (id) { return SEL[id].size; });
     el('fs-resumo').textContent = (algum ? 'Filtros aplicados — ' + l.length + ' de ' + dados.length : 'Sem filtros — todos os ' + dados.length) +
-      ' card(s) em negociação no Funil de Vendas Solar (04). Ano e mês: abertura do card. Os cards de negócio ganho viram venda e ficam de fora.';
+      ' card(s) em negociação ou perdidos no Funil de Vendas Solar (04). Ano e mês: abertura do card. Os ganhos (viraram venda) aparecem só no Resultado do funil.';
     var aprov = l.filter(function (r) { return r.aprovada; }), naprov = l.filter(function (r) { return !r.aprovada; });
     var valor = soma(l, 'valorProposta');
     el('fs-k-qtd').textContent = l.length.toLocaleString('pt-BR');
@@ -749,7 +946,8 @@
     return r.json();
   }).then(function (d) {
     // Universo: cards em negociação e perdidos (os de negócio ganho viram venda).
-    dados = (Array.isArray(d) ? d : []).filter(function (r) { return r.fase !== 'ganho'; });
+    todos = Array.isArray(d) ? d : [];
+    dados = todos.filter(function (r) { return r.fase !== 'ganho'; });
     opcoes();
     desenhar();
   }, function (e) { el('fs-resumo').textContent = 'Não foi possível carregar o Funil de Vendas Solar: ' + e.message; });
