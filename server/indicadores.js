@@ -13,6 +13,7 @@
  * resumo da engenharia também não (o painel não usa).
  */
 import { normalizarDataGroner } from './mappers.js'
+import { canalIcf, pessoaIcf, tipoNegocioIcf } from '../shared/segmentacao.js'
 import { gronerFunis } from '../shared/gronerFunis.js'
 
 const DIA_MS = 86400000
@@ -427,6 +428,10 @@ export function montarFunilVendas(projetos, { propostas = [], vendas = [] } = {}
       tipoProjeto: texto(p.tipo),
       tipoNegocio: texto(escolhida?.projetoTipo),
       origem: texto(p.origemLead),
+      // Segmentação comercial (shared/segmentacao.js): canal pela origem; B2B = CNPJ, B2C = CPF pela faixa de valor.
+      canal: canalIcf(p.origemLead),
+      pessoa: pessoaIcf(p.tipoLead, p.tipo),
+      negocio: tipoNegocioIcf(pessoaIcf(p.tipoLead, p.tipo), valorProposta),
       cidade: texto(p.cidade),
       uf: texto(p.estado),
       valorProposta,

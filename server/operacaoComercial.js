@@ -7,6 +7,8 @@
  * Cobertura de cada indicador (dado direto / aproximação / sem dado) está em COBERTURA e aparece na tela.
  */
 
+import { canalIcf, pessoaIcf, tipoNegocioIcf } from '../shared/segmentacao.js'
+
 const sem = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim()
 const prefixo = (funil) => (/^\s*(\d{2})\./.exec(String(funil ?? '')) || [])[1] ?? null
 const dia = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v ?? '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null }
@@ -20,6 +22,14 @@ export const diaBR = (v) => {
   return Number.isFinite(ms) ? new Date(ms - 3 * 3600000).toISOString().slice(0, 10) : t.slice(0, 10)
 }
 const dias = (de, ate) => (de != null && ate != null && ate >= de ? Math.round((ate - de) / 86400000) : null)
+
+/** Nome do card para a lista: quando o card foi salvo com telefone ou e-mail no lugar do nome, não mostra o contato. */
+export function nomeDoCard(nome) {
+  const n = String(nome ?? '').trim()
+  if (!n) return null
+  if (/@/.test(n) || /^[+\d\s().-]{8,}$/.test(n)) return '(contato sem nome)'
+  return n
+}
 
 /** Origem do lead no Groner -> canal de origem (como no painel de Gestão Comercial). */
 export function canalDaOrigem(origem) {
@@ -102,6 +112,7 @@ export function montarOperacaoComercial(projetos = [], propostas = [], vendas = 
   const nomeCliente = (n) => sem(String(n ?? '').replace(/\s+-\s*\d+\s*$/, ''))
   const vendasPorCliente = new Map()
   const linhas = []
+  const cards = [] // detalhe de cada card para a lista "Cards do filtro" (rota à parte: só carrega quando a lista é aberta)
   const foraRh = []
   let historicoDesde = null
   for (const c of projetos) {
@@ -144,9 +155,11 @@ export function montarOperacaoComercial(projetos = [], propostas = [], vendas = 
       const k = nomeCliente(c.nome)
       if (k) vendasPorCliente.set(k, (vendasPorCliente.get(k) ?? 0) + Math.max(1, vds.length))
     }
+    cards.push([Number(id), nomeDoCard(c.nome), String(c.etapa ?? '').trim() || null, String(c.funil ?? '').trim() || null, diaBR(c.previsaoFechamento)])
     linhas.push({
-      id, a: ano, m: new Date(cad).getUTCMonth() + 1, d: diaBR(c.dataInclusao),
-      c: canalDaOrigem(c.origemLead), s: segmentoDe(c.tipo, c.tipoLead), v: String(c.vendedorResponsavel ?? '').trim() || 'Sem vendedor',
+      id: Number(id), o: String(c.origemLead ?? '').trim() || null, a: ano, m: new Date(cad).getUTCMonth() + 1, d: diaBR(c.dataInclusao),
+      // Canal e tipo de negócio pelas regras comerciais (shared/segmentacao.js): B2B = CNPJ, B2C = CPF; B2C pela faixa da proposta.
+      c: canalIcf(c.origemLead), s: pessoaIcf(c.tipoLead, c.tipo), tn: tipoNegocioIcf(pessoaIcf(c.tipoLead, c.tipo), valorProposta), v: String(c.vendedorResponsavel ?? '').trim() || 'Sem vendedor',
       ct: contatado ? 1 : 0, r: respondeu ? 1 : 0, ag: agendou ? 1 : 0, q: qualificado ? 1 : 0, p: temProposta ? 1 : 0,
       vd: vendido ? 1 : 0, pd: perdido ? 1 : 0,
       mo: perdido ? String(c.etapa ?? '').trim() : null,
@@ -167,9 +180,8 @@ export function montarOperacaoComercial(projetos = [], propostas = [], vendas = 
   for (const l of linhas) {
     l.rec = l._cli && (vendasPorCliente.get(l._cli) ?? 0) >= 2 ? 1 : 0
     delete l._cli
-    delete l.id
     // Leve: campos zerados ou vazios saem (a tela lê ausente como 0/vazio).
     for (const k of Object.keys(l)) if (l[k] === 0 || l[k] === null) delete l[k]
   }
-  return { linhas, cobertura: COBERTURA, cadencia: CADENCIA.map(([, r]) => r), excluidos: { rh: foraRh.length }, historicoDesde }
+  return { linhas, cobertura: COBERTURA, cadencia: CADENCIA.map(([, r]) => r), excluidos: { rh: foraRh.length }, historicoDesde, cards }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canalDaOrigem, montarOperacaoComercial, segmentoDe } from '../server/operacaoComercial.js'
+import { canalDaOrigem, montarOperacaoComercial, nomeDoCard, segmentoDe } from '../server/operacaoComercial.js'
 
 test('operação comercial: canal e segmento', () => {
   assert.equal(canalDaOrigem('Prospecção de Campo'), 'Outbound (campo)')
@@ -40,7 +40,7 @@ test('operação comercial: marcas do funil por card, sem nome do cliente', () =
   assert.equal(b.ct, 1); assert.equal(b.r, undefined); assert.equal(b.cad, 'OUT D1 · Quebrando a inércia')
   assert.equal(c.q, 1); assert.equal(c.p, 1); assert.equal(c.ag, 1); assert.equal(c.neg, 1); assert.equal(c.vp, 30000); assert.equal(c.dp, 10); assert.equal(c.mp, '2026-04')
   assert.equal(d.vd, 1); assert.equal(d.vv, 21000); assert.equal(d.dv, 30); assert.equal(d.mv, '2026-05'); assert.equal(d.ade, 1); assert.equal(d.neg, undefined)
-  assert.equal(e.pd, 1); assert.equal(e.mo, 'FECHOU COM CONCORRENTE'); assert.equal(e.c, 'Inbound digital')
+  assert.equal(e.pd, 1); assert.equal(e.mo, 'FECHOU COM CONCORRENTE'); assert.equal(e.c, 'Tráfego Pago')
   assert.ok(!JSON.stringify(linhas).includes('Cliente'))
 })
 
@@ -67,4 +67,21 @@ test('operação comercial: data de cada acontecimento (dia de Brasília) para a
   assert.equal(b.dl, '2026-12-09')
   assert.equal(b.dc, undefined)
   assert.equal(historicoDesde, '2026-12-01')
+})
+
+test('operação comercial: código e origem na linha; nome, etapa e funil só na lista de cards', () => {
+  const projetos = [{ id: 7, nome: 'Fulano - 3', dataInclusao: '2026-12-02T10:00:00-03:00', origemLead: 'ICF_Expert', funil: '04. FUNIL DE VENDAS SOLAR', etapa: 'NEGOCIAÇÃO', previsaoFechamento: '2026-12-20T00:00:00' }]
+  const { linhas, cards } = montarOperacaoComercial(projetos, [], [])
+  assert.equal(linhas[0].id, 7)
+  assert.equal(linhas[0].o, 'ICF_Expert')
+  assert.ok(!JSON.stringify(linhas).includes('Fulano'))
+  assert.deepEqual(cards, [[7, 'Fulano - 3', 'NEGOCIAÇÃO', '04. FUNIL DE VENDAS SOLAR', '2026-12-20']])
+})
+
+test('operação comercial: card salvo com telefone ou e-mail no nome não mostra o contato', () => {
+  assert.equal(nomeDoCard('5511999990000'), '(contato sem nome)')
+  assert.equal(nomeDoCard('+55 (11) 99999-0000'), '(contato sem nome)')
+  assert.equal(nomeDoCard('fulano@exemplo.com'), '(contato sem nome)')
+  assert.equal(nomeDoCard('Padaria Central - 2'), 'Padaria Central - 2')
+  assert.equal(nomeDoCard(''), null)
 })
