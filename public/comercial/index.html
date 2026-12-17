@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/ui/icf.css">
 <script src="/ui/caixa-filtro.js"></script>
 <script src="/ui/planilha.js"></script>
+<script src="/ui/metas-comerciais.js"></script>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -124,6 +125,20 @@
   .oc-sit.perdido { background: color-mix(in srgb, #c0392b 14%, transparent); color: #a2301f; }
   .oc-sit.negociacao { background: color-mix(in srgb, #2a78d6 15%, transparent); color: #1d5fae; }
   html[data-theme="dark"] .oc-sit.venda { color: #5fd39a; } html[data-theme="dark"] .oc-sit.perdido { color: #ff8a7a; } html[data-theme="dark"] .oc-sit.negociacao { color: #8bbcf5; }
+  /* Metas × realizado */
+  .oc-ind .meta { font-size: 11.5px; color: var(--icf-ink-3); }
+  .oc-ind .meta b { font-size: 11.5px; font-weight: 700; color: var(--icf-ink-2, var(--icf-ink)); }
+  .oc-metas-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1100px) { .oc-metas-grade { grid-template-columns: 1fr; } }
+  .oc-metas-grade h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: #1b3550; border-bottom: 3px solid #1b3550; padding-bottom: 4px; }
+  html[data-theme="dark"] .oc-metas-grade h3 { color: #9cc3ea; border-color: #9cc3ea; }
+  .oc-pct { display: inline-block; min-width: 52px; text-align: center; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+  .oc-pct.bom { background: color-mix(in srgb, #14a05c 16%, transparent); color: #0f7a46; }
+  .oc-pct.medio { background: color-mix(in srgb, #d9822b 18%, transparent); color: #9a5a12; }
+  .oc-pct.ruim { background: color-mix(in srgb, #c0392b 14%, transparent); color: #a2301f; }
+  html[data-theme="dark"] .oc-pct.bom { color: #5fd39a; } html[data-theme="dark"] .oc-pct.medio { color: #f0b46a; } html[data-theme="dark"] .oc-pct.ruim { color: #ff8a7a; }
+  .oc-tab td small.m { color: var(--icf-ink-3); font-weight: 400; }
+  .oc-botao.meta { border-color: #f0a63a; color: #f0a63a; }
   details.oc-regras { background: var(--icf-surface); border: 1px solid var(--icf-line); border-radius: var(--icf-radius); padding: 10px 14px; font-size: 13px; }
   details.oc-regras summary { cursor: pointer; font-weight: 700; }
   details.oc-regras ul { margin: 8px 0 0; padding-left: 18px; color: var(--icf-ink-2, var(--icf-ink)); display: grid; gap: 4px; }
@@ -152,6 +167,7 @@
       <button type="button" data-rapido="semana">Esta semana</button><button type="button" data-rapido="semana-1">Semana passada</button>
       <button type="button" data-rapido="mes">Este mês</button><button type="button" data-rapido="mes-1">Mês passado</button>
       <button type="button" data-rapido="ano">Este ano</button>
+      <button type="button" class="oc-botao meta" id="oc-metas" style="margin-left:auto;height:28px">Metas</button>
     </div>
   </header>
   <div id="oc-aviso" class="oc-aviso" hidden></div>
@@ -159,6 +175,16 @@
   <section class="oc-card"><h2>Arquitetura da operação comercial</h2>
     <div class="oc-legenda">Sobre cada indicador: <span class="tag direto">dado direto</span><span class="tag aproximacao">aproximação</span><span class="tag sem">sem dado no Groner</span></div>
     <div class="oc-corpo"><div class="oc-etapas" id="oc-etapas"></div></div>
+  </section>
+
+  <section class="oc-card" id="oc-card-metas"><h2>Metas × realizado</h2>
+    <div class="oc-nota" id="oc-metas-nota">Carregando as metas…</div>
+    <div class="oc-corpo"><div class="oc-metas-grade">
+      <div><h3>Arquitetura</h3><div class="oc-tab-wrap"><table class="oc-tab" id="oc-mt-arq"></table></div></div>
+      <div><h3>Por canal</h3><div class="oc-tab-wrap"><table class="oc-tab" id="oc-mt-canal"></table></div></div>
+      <div><h3>Por tipo de negócio</h3><div class="oc-tab-wrap"><table class="oc-tab" id="oc-mt-tipo"></table></div></div>
+      <div><h3>Por vendedor</h3><div class="oc-tab-wrap"><table class="oc-tab" id="oc-mt-vend"></table></div></div>
+    </div></div>
   </section>
 
   <section class="oc-card" id="oc-card-mat"><h2>Arquitetura por semana e por dia</h2>
@@ -442,6 +468,99 @@
     }, botao);
   }
 
+  // ---- Metas (painel: /ui/metas-comerciais.js) ----
+  var metas = { ano: null, dados: null, vendedores: [], carregando: null };
+  function anoDasMetas() { var a = selecao('oc-ano'); return a.length ? Math.max.apply(null, a.map(Number)) : +hoje().slice(0, 4); }
+  function garantirMetas() {
+    var ano = anoDasMetas();
+    if (metas.ano === ano || metas.carregando === ano) return;
+    metas.carregando = ano;
+    MetasComerciais.carregar(ano).then(function (r) { metas = { ano: ano, dados: r.dados, vendedores: r.vendedores, carregando: null }; desenhar(); },
+      function (e) { metas = { ano: ano, dados: null, vendedores: [], carregando: null, erro: e.message }; desenhar(); });
+  }
+  function diasNoMes(a, m) { return new Date(Date.UTC(a, m, 0)).getUTCDate(); }
+  // Período das metas: dias escolhidos (dia/semana), meses escolhidos ou o ano (até hoje). Meses parciais entram proporcionais.
+  function periodoMetas() {
+    var ano = anoDasMetas(), h = hoje(), dias = null, rot;
+    var ds = selecao('oc-dia'), ss = selecao('oc-sem'), ms_ = selecao('oc-mes');
+    if (ds.length || ss.length) {
+      dias = {};
+      ds.forEach(function (d) { dias[d] = 1; });
+      ss.forEach(function (sg) { for (var i = 0; i < 7; i++) dias[somaDias(sg, i)] = 1; });
+      if (ds.length && ss.length) { var so = {}; ds.forEach(function (d) { if (ss.indexOf(segunda(d)) >= 0) so[d] = 1; }); dias = so; }
+      rot = ds.length ? Object.keys(dias).length + ' dia(s) escolhido(s)' : ss.length + ' semana(s) escolhida(s)';
+    } else {
+      var lista = ms_.length ? ms_.map(Number) : Array.apply(null, Array(12)).map(function (_, i) { return i + 1; });
+      dias = {};
+      lista.forEach(function (m) { for (var i = 1; i <= diasNoMes(ano, m); i++) { var d = ano + '-' + String(m).padStart(2, '0') + '-' + String(i).padStart(2, '0'); if (d <= h) dias[d] = 1; } });
+      rot = (ms_.length ? lista.map(function (m) { return MESES[m - 1]; }).join(', ') + '/' + ano : 'ano de ' + ano) + (h.slice(0, 4) === String(ano) ? ' (até hoje)' : '');
+    }
+    var porMes = {};
+    Object.keys(dias).forEach(function (d) { if (+d.slice(0, 4) !== ano) return; var m = +d.slice(5, 7); porMes[m] = (porMes[m] || 0) + 1; });
+    var meses = Object.keys(porMes).map(Number).sort(function (a, b) { return a - b; }).map(function (m) { return { mes: m, fator: porMes[m] / diasNoMes(ano, m) }; });
+    return { ano: ano, meses: meses, dentro: function (d) { return !!(d && dias[d]); }, rotulo: rot };
+  }
+  var ARQ_META = { 'Contatos realizados': ['contatos', 'soma', 'n'], 'Taxa de resposta': ['taxaResposta', 'media', 'p'], 'Reuniões agendadas': ['reunioes', 'soma', 'n'],
+    'Oportunidades qualificadas': ['qualificadas', 'soma', 'n'], 'Propostas enviadas': ['propostas', 'soma', 'n'], 'Taxa de fechamento': ['taxaFechamento', 'media', 'p'],
+    'Ticket médio': ['ticket', 'media', 'r'], 'Ciclo de venda': ['ciclo', 'media', 'd'] };
+  function valorMeta(serie, modo, per) { return modo === 'soma' ? MetasComerciais.periodo(serie, per.meses) : MetasComerciais.media(serie, per.meses); }
+  function fmtMeta(v, t) { return v == null ? '' : t === 'p' ? NUM.format(Math.round(v * 10) / 10) + '%' : t === 'r' ? BRL.format(v) : t === 'd' ? Math.round(v) + ' dias' : NUM.format(Math.round(v)); }
+  function metaDoIndicador(nome) {
+    var a = ARQ_META[nome]; if (!a || !metas.dados || !metas.dados.arquitetura) return '';
+    var v = valorMeta(metas.dados.arquitetura[a[0]], a[1], periodoMetas());
+    return v == null ? '' : fmtMeta(v, a[2]);
+  }
+  function pctMeta(real, meta, menorMelhor) {
+    if (meta == null || meta === 0 || real == null) return '<span class="oc-pct">—</span>';
+    var p = menorMelhor ? meta / Math.max(real, 0.0001) : real / meta;
+    return '<span class="oc-pct ' + (p >= 1 ? 'bom' : p >= 0.7 ? 'medio' : 'ruim') + '">' + Math.round(p * 100) + '%</span>';
+  }
+  function metasRealizado() {
+    garantirMetas();
+    var per = periodoMetas(), d = metas.dados || {};
+    if (metas.ano !== per.ano) { el('oc-metas-nota').textContent = 'Carregando as metas de ' + per.ano + '…'; return; }
+    el('oc-metas-nota').innerHTML = 'Período: <b>' + esc(per.rotulo) + '</b>. Meta do período = soma das metas mensais (mês parcial entra proporcional aos dias); taxas, ticket e ciclo = média das metas. ' +
+      'Realizado = o que aconteceu no período (data do contato, reunião, proposta e venda); taxas sobre os leads que entraram no período. Canal, origem, tipo de negócio e vendedor filtram o realizado. ' +
+      (dados.historicoDesde ? 'Contatos, reuniões e qualificações só têm data desde ' + esc(ddmm(dados.historicoDesde) + '/' + dados.historicoDesde.slice(0, 4)) + ' (antes disso o realizado fica abaixo do real). ' : '') +
+      'As metas por vendedor são as da aba Vendas; o vendido aqui conta só as vendas ligadas a um card. ' +
+      (metas.dados ? '' : '<b>Ainda não há metas de ' + per.ano + ': clique em “Metas” (no topo) para cadastrar.</b>') + (metas.erro ? ' Erro ao ler as metas: ' + esc(metas.erro) : '');
+    var prod = filtrados(['oc-ano', 'oc-mes', 'oc-sem', 'oc-dia']).filter(function (r) { return true; });
+    var noPer = function (campo) { return prod.filter(function (r) { return per.dentro(r[campo]); }); };
+    var safra = noPer('d'), vend = noPer('dvv');
+    var cab = '<thead><tr><th>Indicador</th><th class="num">Meta</th><th class="num">Realizado</th><th class="num">Atingido</th></tr></thead>';
+    var arq = d.arquitetura || {};
+    var real = {
+      contatos: noPer('dc').length, reunioes: noPer('dg').length, qualificadas: noPer('dq').length, propostas: noPer('dpp').length,
+      taxaResposta: conta(safra, 'ct') ? 100 * conta(safra, 'r') / conta(safra, 'ct') : null,
+      taxaFechamento: conta(safra, 'p') ? 100 * conta(safra, 'vd') / conta(safra, 'p') : null,
+      ticket: vend.length ? soma(vend, 'vv') / vend.length : null, ciclo: mediana(vend.map(function (r) { return r.dv; })),
+    };
+    el('oc-mt-arq').innerHTML = cab + '<tbody>' + Object.keys(ARQ_META).map(function (nome) {
+      var a = ARQ_META[nome], mt = valorMeta(arq[a[0]], a[1], per), rv = real[a[0]];
+      return '<tr><td>' + esc(nome) + '</td><td class="num">' + (mt == null ? '<span class="zero">sem meta</span>' : fmtMeta(mt, a[2])) + '</td><td class="num">' + (rv == null ? '—' : fmtMeta(rv, a[2])) + '</td><td class="num">' + pctMeta(rv, mt, a[0] === 'ciclo') + '</td></tr>';
+    }).join('') + '</tbody>';
+    var cel = function (rv, mt, t) { return '<td class="num">' + fmtMeta(rv, t) + (mt == null ? '' : ' <small class="m">/ ' + fmtMeta(mt, t) + '</small> ' + pctMeta(rv, mt)) + '</td>'; };
+    var dc = d.canal || {};
+    el('oc-mt-canal').innerHTML = '<thead><tr><th>Canal</th><th class="num">Leads</th><th class="num">Propostas</th><th class="num">Vendas</th></tr></thead><tbody>' + MetasComerciais.CANAIS.concat(['Outros']).map(function (k) {
+      var m = dc[k] || {}, f = function (campo) { return prod.filter(function (r) { return r.c === k && per.dentro(r[campo]); }).length; };
+      return '<tr><td>' + esc(k) + '</td>' + cel(f('d'), MetasComerciais.periodo(m.leads, per.meses), 'n') + cel(f('dpp'), MetasComerciais.periodo(m.propostas, per.meses), 'n') + cel(f('dvv'), MetasComerciais.periodo(m.vendas, per.meses), 'n') + '</tr>';
+    }).join('') + '</tbody>';
+    var dt = d.tipoNegocio || {}, mesAtual = [{ mes: +hoje().slice(5, 7), fator: 1 }], anoAtual = per.ano === +hoje().slice(0, 4);
+    el('oc-mt-tipo').innerHTML = '<thead><tr><th>Tipo de negócio</th><th class="num">Vendas (R$) no período</th><th class="num" title="Valor das propostas em negociação hoje x meta de funil do mês atual">Funil hoje (R$)</th><th class="num" title="Cards em negociação hoje x meta do mês atual">Cards em negociação</th></tr></thead><tbody>' +
+      MetasComerciais.TIPOS.concat(['B2C · sem proposta']).map(function (t) {
+        var m = dt[t] || {}, vv = soma(vend.filter(function (r) { return r.tn === t; }), 'vv'), neg = prod.filter(function (r) { return r.tn === t && r.neg; });
+        return '<tr><td>' + esc(t) + '</td>' + cel(vv, MetasComerciais.periodo(m.vendas, per.meses), 'r') + cel(soma(neg, 'vp'), anoAtual ? MetasComerciais.periodo(m.funil, mesAtual) : null, 'r') + cel(neg.length, anoAtual ? MetasComerciais.periodo(m.cards, mesAtual) : null, 'n') + '</tr>';
+      }).join('') + '</tbody>';
+    var porV = {}; vend.forEach(function (r) { porV[r.v] = (porV[r.v] || 0) + (Number(r.vv) || 0); });
+    var mv = {}; metas.vendedores.forEach(function (x) { mv[x.vendedor] = x; });
+    var nomes = Object.keys(porV).concat(Object.keys(mv).filter(function (n) { return !(n in porV) && (!selecao('oc-vend').length || selecao('oc-vend').indexOf(n) >= 0); }));
+    nomes = nomes.filter(function (n, i) { return nomes.indexOf(n) === i; }).sort(function (a, b) { return (porV[b] || 0) - (porV[a] || 0); });
+    el('oc-mt-vend').innerHTML = '<thead><tr><th>Vendedor</th><th class="num">Vendido no período</th><th class="num">Meta prevista</th><th class="num">Meta mínima</th></tr></thead><tbody>' + (nomes.length ? nomes.map(function (n) {
+      var x = mv[n], prev = x ? MetasComerciais.periodo(x.valorPrevisto, per.meses) : null, min = x ? MetasComerciais.periodo(x.valorMinimo, per.meses) : null, rv = porV[n] || 0;
+      return '<tr><td>' + esc(n) + '</td><td class="num">' + BRL.format(rv) + '</td><td class="num">' + (prev == null ? '<span class="zero">sem meta</span>' : BRL.format(prev) + ' ' + pctMeta(rv, prev)) + '</td><td class="num">' + (min == null ? '<span class="zero">—</span>' : BRL.format(min) + ' ' + pctMeta(rv, min)) + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="oc-vazio">Nenhuma venda nem meta de vendedor no período.</td></tr>') + '</tbody>';
+  }
+
   // ---- Arquitetura: os 15 indicadores, com a cobertura de cada um ----
   function arquitetura(l) {
     var n = l.length, ct = conta(l, 'ct'), r = conta(l, 'r'), ag = conta(l, 'ag'), qu = conta(l, 'q'), p = conta(l, 'p'), vd = conta(l, 'vd');
@@ -449,8 +568,9 @@
     var neg = soma(l.filter(function (x) { return x.neg; }), 'vp');
     var cob = {}; dados.cobertura.forEach(function (c) { cob[c[1]] = c; });
     var ind = function (nome, valor, sub) {
-      var c = cob[nome] || [], t = c[2] || 'direto';
-      return '<div class="oc-ind" title="' + esc(c[3] || '') + '"><span class="n">' + esc(nome) + '</span><b>' + valor + '</b><small>' + esc(sub) + '</small><span><span class="tag ' + t + '">' + (t === 'direto' ? 'dado direto' : t === 'sem' ? 'sem dado' : 'aproximação') + '</span></span></div>';
+      var c = cob[nome] || [], t = c[2] || 'direto', mt = metaDoIndicador(nome);
+      return '<div class="oc-ind" title="' + esc(c[3] || '') + '"><span class="n">' + esc(nome) + '</span><b>' + valor + '</b><small>' + esc(sub) + '</small>' +
+        (mt ? '<span class="meta">Meta do período: <b>' + mt + '</b></span>' : '') + '<span><span class="tag ' + t + '">' + (t === 'direto' ? 'dado direto' : t === 'sem' ? 'sem dado' : 'aproximação') + '</span></span></div>';
     };
     var dp = mediana(l.map(function (x) { return x.dp; })), dv = mediana(vendidos.map(function (x) { return x.dv; }));
     var etapas = [
@@ -609,6 +729,7 @@
     var l = filtrados();
     preencherFiltros();
     arquitetura(l);
+    metasRealizado();
     matriz();
     funil(l);
     var m = meses(l);
@@ -654,6 +775,7 @@
   var esperaBusca = null;
   el('oc-cards-busca').addEventListener('input', function () { clearTimeout(esperaBusca); esperaBusca = setTimeout(function () { tabelaCards(filtrados()); }, 200); });
   el('oc-cards-excel').addEventListener('click', function () { baixarCards(el('oc-cards-excel')); });
+  el('oc-metas').addEventListener('click', function () { MetasComerciais.abrirEditor(anoDasMetas(), function (ano) { metas.ano = null; if (ano === anoDasMetas()) garantirMetas(); }); });
   el('oc-mat-excel').addEventListener('click', function () { baixarMatriz(el('oc-mat-excel')); });
   IDS.forEach(function (id) { CaixaFiltro.aplicar(el(id)); el(id).addEventListener('change', desenhar); });
   el('oc-limpar').addEventListener('click', function () { IDS.forEach(function (id) { el(id).value = ''; }); desenhar(); });

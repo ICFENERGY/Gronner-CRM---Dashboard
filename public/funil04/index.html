@@ -14,7 +14,7 @@
   body { margin: 0; padding: 16px; background: var(--icf-bg); color: var(--icf-ink); font: 14px var(--icf-font, system-ui, sans-serif); }
   html.embed body { padding: 4px 4px 16px; }
   #fs-root { max-width: 1700px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  .fs-filtros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: end;
+  .fs-filtros { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: end;
     padding: 14px 18px; background: #1b3550; border-radius: var(--icf-radius); box-shadow: var(--icf-shadow); }
   @media (max-width: 1300px) { .fs-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 760px) { .fs-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -224,6 +224,7 @@
     <div class="fs-campo"><span id="fs-vendedor-rot">Vendedor</span><div class="fs-caixa" id="fs-vendedor" data-rotulo="Vendedor"></div></div>
     <div class="fs-campo"><span id="fs-cliente-rot">Cliente</span><div class="fs-caixa" id="fs-cliente" data-rotulo="Cliente"></div></div>
     <button type="button" class="fs-botao" id="fs-limpar">Limpar Filtros</button>
+    <button type="button" class="fs-botao" id="fs-metas" style="border-color:#f0a63a;color:#f0a63a">Metas</button>
     <div class="fs-resumo" id="fs-resumo">Carregando o Funil de Vendas Solar…</div>
   </section>
 
@@ -296,6 +297,7 @@
 })();
 </script>
 <script src="/indicadores/mapa-brasil.js"></script>
+<script src="/ui/metas-comerciais.js"></script>
 <script>
 /*
  * Aba Funil de Vendas Solar: cards do funil 04 (em negociação e perdidos; as etapas de negócio ganho viram venda e ficam
@@ -739,6 +741,18 @@
   function mi(v) { return v >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'M' : v >= 1e3 ? 'R$ ' + Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil' : BRL0.format(v); }
   function pp(x) { return (x >= 0 ? '+' : '−') + Math.abs(x * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' p.p.'; }
   function pc(x) { return (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; }
+  // Metas do ano atual (objetivo do mix, meta de funil por tipo de negócio e metas por vendedor da aba Vendas).
+  var metasFs = { dados: null, vendedores: [], ok: false };
+  var MES_ATUAL = +new Date(Date.now() - 3 * 3600000).toISOString().slice(5, 7), ANO_ATUAL = +new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 4);
+  function carregarMetasFs() {
+    MetasComerciais.carregar(ANO_ATUAL).then(function (r) { metasFs = { dados: r.dados, vendedores: r.vendedores, ok: true }; if (todos.length) desenhar(); }, function () { metasFs.ok = true; });
+  }
+  function metaMes(serie) { return serie && serie[MES_ATUAL - 1] != null ? serie[MES_ATUAL - 1] : null; }
+  function objetivo(z) { var m = metasFs.dados && metasFs.dados.mix; return m && m[z.s.neg] != null ? m[z.s.neg] / 100 : z.s.obj; }
+  function cobertura(real, meta) {
+    if (!meta) return '—';
+    var p = real / meta; return '<span class="' + (p >= 1 ? 'acima' : 'abaixo') + '">' + Math.round(p * 100) + '%</span>';
+  }
   function comparativo(lt) {
     var neg = lt.filter(function (x) { return x.fase === 'negociacao'; });
     var seg = SEGMENTOS.map(function (s) { return { s: s, n: 0, v: 0 }; }), grande = [], branco = 0, zerado = 0, abaixo = 0;
@@ -750,15 +764,18 @@
     });
     var totN = seg.reduce(function (a, z) { return a + z.n; }, 0), totV = seg.reduce(function (a, z) { return a + z.v; }, 0);
     var gV = grande.reduce(function (a, x) { return a + (Number(x.valorProposta) || 0); }, 0);
-    var desvio = function (z) { return totV ? z.v / totV - z.s.obj : 0; };
-    var cab = '<thead><tr><th>Tipo de Projeto</th><th>Faixa de Valor</th><th>Qtd.</th><th>Valor Total</th><th>Ticket Médio</th><th>% do Funil<br>Operacional</th><th>Objetivo</th><th>Desvio x Objetivo</th></tr></thead>';
+    seg.forEach(function (z) { z.s.objAtual = objetivo(z); var tn = metasFs.dados && metasFs.dados.tipoNegocio && metasFs.dados.tipoNegocio[z.s.neg]; z.metaFunil = metaMes(tn && tn.funil); z.metaCards = metaMes(tn && tn.cards); });
+    var desvio = function (z) { return totV ? z.v / totV - z.s.objAtual : 0; };
+    var mesTxt = MESES[MES_ATUAL - 1].slice(0, 3) + '/' + String(ANO_ATUAL).slice(2);
+    var cab = '<thead><tr><th>Tipo de Projeto</th><th>Faixa de Valor</th><th>Qtd.</th><th>Valor Total</th><th>Ticket Médio</th><th>% do Funil<br>Operacional</th><th>Objetivo</th><th>Desvio x Objetivo</th><th>Meta de funil<br>(' + mesTxt + ')</th><th>Cobertura<br>da meta</th></tr></thead>';
     var linhas = seg.map(function (z) {
       var d = desvio(z);
-      return '<tr><td>' + esc(z.s.k) + '</td><td>' + z.s.faixa + '</td><td>' + z.n + '</td><td>' + mi(z.v) + '</td><td>' + (z.n ? BRL0.format(z.v / z.n) : '—') + '</td><td class="b">' + (totV ? pc(z.v / totV) : '—') + '</td><td class="b">' + pc(z.s.obj) + '</td>' +
-        '<td class="' + (!totV ? '' : d >= 0 ? 'acima' : 'abaixo') + '">' + (!totV ? '—' : (d >= 0 ? '▲ ' : '▼ ') + pp(d)) + '</td></tr>';
+      return '<tr><td>' + esc(z.s.k) + '</td><td>' + z.s.faixa + '</td><td>' + z.n + (z.metaCards ? ' <small>/ ' + z.metaCards + '</small>' : '') + '</td><td>' + mi(z.v) + '</td><td>' + (z.n ? BRL0.format(z.v / z.n) : '—') + '</td><td class="b">' + (totV ? pc(z.v / totV) : '—') + '</td><td class="b">' + pc(z.s.objAtual) + '</td>' +
+        '<td class="' + (!totV ? '' : d >= 0 ? 'acima' : 'abaixo') + '">' + (!totV ? '—' : (d >= 0 ? '▲ ' : '▼ ') + pp(d)) + '</td><td>' + (z.metaFunil ? mi(z.metaFunil) : '<span style="color:var(--icf-ink-3)">sem meta</span>') + '</td><td>' + cobertura(z.v, z.metaFunil) + '</td></tr>';
     }).join('');
-    var total = '<tr class="tot"><td>Total Funil Operacional</td><td>Até R$ 700.000</td><td>' + totN + '</td><td>' + mi(totV) + '</td><td>' + (totN ? BRL0.format(totV / totN) : '—') + '</td><td>100%</td><td>100%</td><td>—</td></tr>';
-    var gr = '<tr class="grande"><td class="b">Grandes Contas</td><td>CPF ou CNPJ · acima de R$ 700.000</td><td>' + grande.length + '</td><td>' + mi(gV) + '</td><td>' + (grande.length ? BRL0.format(gV / grande.length) : '—') + '</td><td>Fora do %</td><td>—</td><td>—</td></tr>';
+    var metaTot = seg.reduce(function (a, z) { return a + (z.metaFunil || 0); }, 0);
+    var total = '<tr class="tot"><td>Total Funil Operacional</td><td>Até R$ 700.000</td><td>' + totN + '</td><td>' + mi(totV) + '</td><td>' + (totN ? BRL0.format(totV / totN) : '—') + '</td><td>100%</td><td>' + pc(seg.reduce(function (a, z) { return a + z.s.objAtual; }, 0)) + '</td><td>—</td><td>' + (metaTot ? mi(metaTot) : '—') + '</td><td>' + cobertura(totV, metaTot) + '</td></tr>';
+    var gr = '<tr class="grande"><td class="b">Grandes Contas</td><td>CPF ou CNPJ · acima de R$ 700.000</td><td>' + grande.length + '</td><td>' + mi(gV) + '</td><td>' + (grande.length ? BRL0.format(gV / grande.length) : '—') + '</td><td>Fora do %</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>';
     var fora = branco + zerado + abaixo;
     var nomes = grande.slice().sort(function (a, b) { return b.valorProposta - a.valorProposta; }).slice(0, 5).map(function (x) {
       return esc(x.nome || ('card ' + x.codigo)) + ' (' + esc(x.vendedor || 'sem vendedor') + ' — ' + BRL0.format(x.valorProposta) + ', em ' + esc(x.etapa || '—') + ')';
@@ -766,18 +783,18 @@
     var rodape = '* ' + (fora ? fora + ' card(s) sem valor válido (' + [branco ? branco + ' sem proposta' : '', zerado ? zerado + ' com proposta zerada' : ''].filter(Boolean).join(' + ') + ') não entram nas tabelas. ' : 'Todos os cards em negociação têm valor. ') +
       (nomes.length ? 'Grandes Contas: ' + nomes.join('; ') + (grande.length > 5 ? ' e mais ' + (grande.length - 5) : '') + ': acompanhamento individual de previsão e próxima ação.' : '');
     var analise = seg.map(function (z) {
-      var atual = totV ? z.v / totV : 0, d = atual - z.s.obj, dif = Math.abs(d) * totV, ticket = z.n ? z.v / z.n : 0;
+      var atual = totV ? z.v / totV : 0, d = atual - z.s.objAtual, dif = Math.abs(d) * totV, ticket = z.n ? z.v / z.n : 0;
       var texto = !totV ? 'Sem cards no funil operacional com os filtros escolhidos.'
         : d >= 0 ? mi(dif) + ' acima do objetivo. Manter a geração e focar em converter os ' + z.n + ' projeto(s) da faixa.'
-        : 'Faltam ' + mi(dif) + ' em funil para atingir ' + pc(z.s.obj) + (ticket ? ' (≈ ' + Math.ceil(dif / ticket) + ' projeto(s) ao ticket atual)' : '') + '. Prioridade de prospecção nesta faixa.';
-      return '<div class="fs-seg-obj-c"><h4>' + esc(z.s.k) + '</h4>Atual <b>' + pc(atual) + '</b> &nbsp;|&nbsp; Objetivo <b>' + pc(z.s.obj) + '</b><br>' +
+        : 'Faltam ' + mi(dif) + ' em funil para atingir ' + pc(z.s.objAtual) + (ticket ? ' (≈ ' + Math.ceil(dif / ticket) + ' projeto(s) ao ticket atual)' : '') + '. Prioridade de prospecção nesta faixa.';
+      return '<div class="fs-seg-obj-c"><h4>' + esc(z.s.k) + '</h4>Atual <b>' + pc(atual) + '</b> &nbsp;|&nbsp; Objetivo <b>' + pc(z.s.objAtual) + '</b><br>' +
         (totV ? '<span class="' + (d >= 0 ? 'acima' : 'abaixo') + '">' + (d >= 0 ? '▲ ' : '▼ ') + pp(d) + ' · ' + (d >= 0 ? 'ACIMA DO OBJETIVO' : 'ABAIXO DO OBJETIVO') + '</span>' : '') + '<p>' + texto + '</p></div>';
     }).join('');
     el('fs-seg').innerHTML = '<p class="fs-seg-sup">Segmentação de mercado</p><p class="fs-seg-h">Comparativo por Tipo de Projeto</p>' +
       '<p class="fs-seg-tit"><b>FUNIL OPERACIONAL</b> — B2C Residência + B2C Alto Padrão + B2B Varejo (base 100% do % do funil) · cards em negociação com os filtros acima; B2B = CNPJ, B2C = CPF pela faixa da proposta</p>' +
       '<div class="fs-seg-wrap"><table class="fs-segtab">' + cab + '<tbody>' + linhas + total +
-      '<tr class="sep"><td colspan="8"><p class="fs-seg-tit laranja"><b>LINHA ISOLADA</b> — acompanhada à parte, não entra na matemática percentual do funil</p></td></tr>' + gr + '</tbody></table></div>' +
-      '<p class="fs-seg-rodape">' + rodape + '</p>' +
+      '<tr class="sep"><td colspan="10"><p class="fs-seg-tit laranja"><b>LINHA ISOLADA</b> — acompanhada à parte, não entra na matemática percentual do funil</p></td></tr>' + gr + '</tbody></table></div>' +
+      '<p class="fs-seg-rodape">' + rodape + ' Objetivo do mix e meta de funil vêm das Metas comerciais de ' + ANO_ATUAL + (metasFs.dados ? '' : ' (ainda não cadastradas: valem os objetivos padrão 15/25/60%; clique em “Metas” no topo para cadastrar)') + '; cobertura = valor em negociação ÷ meta de funil do mês.</p>' +
       '<div class="fs-seg-obj"><h3>ANÁLISE DO OBJETIVO DO MIX — FUNIL OPERACIONAL</h3><div class="fs-seg-obj-grade">' + analise + '</div></div>';
   }
 
@@ -823,10 +840,11 @@
       return '<button type="button" class="fs-etapa' + (sel.has(x.k) ? ' is-sel' : '') + '" data-filtro="fs-status" data-valor="' + esc(x.k) + '" data-dica="' + esc('<b>' + esc(x.k) + '</b><br>' + x.n + ' card(s) · ' + BRL0.format(x.v) + (md != null ? '<br>Parados na etapa há ' + Math.round(md) + ' dias, em média' : '')) + '">' +
         '<span>' + esc(x.k) + '</span><i style="width:' + (100 * x.n / max).toFixed(1) + '%"></i><em>' + x.n + ' <small>· ' + curto(x.v) + (md != null ? ' · ' + Math.round(md) + 'd' : '') + '</small></em></button>';
     }).join('') : '<p class="fs-vazio">Nenhum card em negociação no filtro.</p>';
-    tabelaRes('fs-res-vend', lt, function (x) { return x.vendedor || '(Em branco)'; }, 'Vendedor', 'fs-vendedor');
+    tabelaRes('fs-res-vend', lt, function (x) { return x.vendedor || '(Em branco)'; }, 'Vendedor', 'fs-vendedor', true);
     tabelaRes('fs-res-orig', lt, function (x) { return x.canal || 'Outros'; }, 'Canal', 'fs-canal');
   }
-  function tabelaRes(id, lt, chave, titulo, filtro) {
+  function tabelaRes(id, lt, chave, titulo, filtro, comMeta) {
+    var mv = {}; if (comMeta) metasFs.vendedores.forEach(function (x) { mv[x.vendedor] = metaMes(x.valorPrevisto); });
     var g = {}; lt.forEach(function (x) { (g[chave(x)] = g[chave(x)] || []).push(x); });
     var ks = Object.keys(g).map(function (k) { return [k, grupoRes(g[k])]; }).sort(function (a, b) { return b[1].gN - a[1].gN || b[1].nV - a[1].nV || b[1].n - a[1].n; });
     if (!ks.length) { el(id).innerHTML = '<tbody><tr><td class="fs-vazio">Sem cards no filtro.</td></tr></tbody>'; return; }
@@ -834,9 +852,10 @@
     var cel = function (v, cls) { return '<td class="num' + (v ? (cls ? ' ' + cls : '') : ' zero') + '">' + (v || 0).toLocaleString('pt-BR') + '</td>'; };
     var linha = function (rot, r, attrs) {
       return '<tr' + attrs + '><td>' + esc(rot) + '</td>' + cel(r.nN) + '<td class="num">' + (r.nV ? curto(r.nV) : '<span class="zero">—</span>') + '</td>' + cel(r.aceitas) +
-        cel(r.gN, 'ok') + '<td class="num">' + (r.gV ? curto(r.gV) : '<span class="zero">—</span>') + '</td><td class="num">' + (r.gN ? curto(r.gV / r.gN) : '<span class="zero">—</span>') + '</td>' + cel(r.prevN) + cel(r.vencN, 'ruim') + '</tr>';
+        cel(r.gN, 'ok') + '<td class="num">' + (r.gV ? curto(r.gV) : '<span class="zero">—</span>') + '</td><td class="num">' + (r.gN ? curto(r.gV / r.gN) : '<span class="zero">—</span>') + '</td>' + cel(r.prevN) + cel(r.vencN, 'ruim') +
+        (comMeta ? '<td class="num">' + (mv[rot] ? curto(mv[rot]) : '<span class="zero">—</span>') + '</td><td class="num">' + (mv[rot] ? '<span class="' + (r.nV >= mv[rot] ? 'ok' : 'ruim') + '">' + Math.round(r.nV / mv[rot] * 100) + '%</span>' : '<span class="zero">—</span>') + '</td>' : '') + '</tr>';
     };
-    el(id).innerHTML = '<thead><tr><th>' + titulo + '</th><th class="num" title="Cards em negociação">Em neg.</th><th class="num">Valor em neg.</th><th class="num" title="Em negociação com proposta aceita">Aceitas</th><th class="num">Ganhos</th><th class="num">Valor ganho</th><th class="num">Ticket ganho</th><th class="num" title="Em negociação com previsão de fechamento nos próximos 30 dias">Prev. 30 dias</th><th class="num" title="Em negociação com previsão de fechamento já passada">Prev. vencida</th></tr></thead><tbody>' +
+    el(id).innerHTML = '<thead><tr><th>' + titulo + '</th><th class="num" title="Cards em negociação">Em neg.</th><th class="num">Valor em neg.</th><th class="num" title="Em negociação com proposta aceita">Aceitas</th><th class="num">Ganhos</th><th class="num">Valor ganho</th><th class="num">Ticket ganho</th><th class="num" title="Em negociação com previsão de fechamento nos próximos 30 dias">Prev. 30 dias</th><th class="num" title="Em negociação com previsão de fechamento já passada">Prev. vencida</th>' + (comMeta ? '<th class="num" title="Meta prevista de vendas do mês atual (aba Vendas)">Meta do mês</th><th class="num" title="Valor em negociação ÷ meta do mês">Cobertura</th>' : '') + '</tr></thead><tbody>' +
       ks.map(function (x) { var clic = x[0] !== '(Em branco)'; return linha(x[0], x[1], clic ? ' data-filtro="' + filtro + '" data-valor="' + esc(x[0]) + '" title="Clique para filtrar"' + (sel.has(x[0]) ? ' class="is-sel"' : '') : ''); }).join('') +
       '</tbody><tfoot>' + linha('Total', tot, '') + '</tfoot>';
   }
@@ -929,6 +948,7 @@
     c.querySelector('.fs-caixa-lista').innerHTML = listaCaixa(id, texto);
     desenhar();
   }
+  el('fs-metas').addEventListener('click', function () { MetasComerciais.abrirEditor(ANO_ATUAL, function (ano) { if (ano === ANO_ATUAL) carregarMetasFs(); }); });
   el('fs-limpar').addEventListener('click', function () { CAIXAS.forEach(function (id) { SEL[id].clear(); desenharCaixa(id); }); desenhar(); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-filtro]');
@@ -947,6 +967,7 @@
   }).then(function (d) {
     // Universo: cards em negociação e perdidos (os de negócio ganho viram venda).
     todos = Array.isArray(d) ? d : [];
+    carregarMetasFs();
     dados = todos.filter(function (r) { return r.fase !== 'ganho'; });
     opcoes();
     desenhar();

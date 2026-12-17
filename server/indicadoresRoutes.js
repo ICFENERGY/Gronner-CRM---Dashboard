@@ -45,6 +45,7 @@ import { gerarDetalheXlsx, montarPropostasEngenharia } from './propostasEngenhar
 import { gerarPlanilhaXlsx, validarPlanilha } from './planilha.js'
 import { lerMapaRegional } from './mapaRegional.js'
 import { montarOperacaoComercial } from './operacaoComercial.js'
+import { MIX_PADRAO, validarMetasComerciais } from './metasComerciais.js'
 import { gerarExtratoXlsx, montarLinhasExtrato } from './extratoFunil.js'
 import prazosArquivo from './data/sla-etapas.json' with { type: 'json' }
 
@@ -290,6 +291,43 @@ export function createIndicadoresRouter({
       const dados = validarMeta(id, req.body, vendedores)
       await clientePg().upsert([{ tipo: 'config', entidade: 'vendas', chave: `meta:${id}`, dados }])
       res.json({ id, ok: true, dados })
+    } catch (err) { responderErro(res, err) }
+  })
+
+  // ---- Metas comerciais do ano (Operação Comercial e Funil de Vendas Solar) e metas dos vendedores ----
+  const anoDaRota = (req) => {
+    const ano = Number(req.params.ano)
+    if (!Number.isInteger(ano) || ano < 2020 || ano > 2100) throw Object.assign(new Error('Ano inválido'), { status: 400 })
+    return ano
+  }
+  router.get('/metas-comerciais/:ano', async (req, res) => {
+    try {
+      const ano = anoDaRota(req)
+      const linhas = await clientePg().rows(`select dados from ${TABELA_SQL} where tipo = 'config' and entidade = 'vendas' and chave = $1`, [`metas-comercial:${ano}`])
+      const dados = jsonb(linhas[0]?.dados) ?? null
+      res.set('Cache-Control', 'no-store')
+      res.json({ ano, existe: Boolean(dados), dados, mixPadrao: MIX_PADRAO })
+    } catch (err) { responderErro(res, err) }
+  })
+  router.put('/metas-comerciais/:ano', async (req, res) => {
+    try {
+      const token = process.env.METAS_TOKEN
+      if (token && !igual(req.get('X-Metas-Token'), token)) return res.status(401).json({ error: 'Código das metas inválido' })
+      const ano = anoDaRota(req)
+      const dados = validarMetasComerciais(ano, req.body)
+      await clientePg().upsert([{ tipo: 'config', entidade: 'vendas', chave: `metas-comercial:${ano}`, dados }])
+      res.json({ ano, ok: true, dados })
+    } catch (err) { responderErro(res, err) }
+  })
+  // Metas por vendedor do ano (as mesmas da aba Vendas: valor mínimo e previsto de vendas por mês).
+  router.get('/metas-vendedores/:ano', async (req, res) => {
+    try {
+      const ano = anoDaRota(req)
+      const linhas = await clientePg().rows(`select dados from ${TABELA_SQL} where tipo = 'config' and entidade = 'vendas' and chave like $1`, [`meta:%${ano}`])
+      const lista = linhas.map((l) => jsonb(l.dados)).filter((d) => d && d.vendedor && Number(d.ano) === ano)
+        .map((d) => ({ vendedor: d.vendedor, valorMinimo: d.valorMinimo, valorPrevisto: d.valorPrevisto }))
+      res.set('Cache-Control', 'no-store')
+      res.json({ ano, vendedores: lista })
     } catch (err) { responderErro(res, err) }
   })
 
